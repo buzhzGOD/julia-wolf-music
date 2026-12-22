@@ -31,6 +31,7 @@ jobs:
           node --test tests/*.test.cjs
           node --check app.js
           node --check pwa.js
+          node --check sw.js
           python scripts/generate_icons.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

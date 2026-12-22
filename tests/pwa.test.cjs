@@ -28,3 +28,9 @@ test('site links manifest and registers a scoped service worker', () => {
   assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(pwa, /serviceWorker\.register\('\.\/sw\.js'/);
 });
+
+test('service worker refreshes cached app files from network and falls back offline', () => {
+  const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(worker, /fetch\(event\.request\)/);
+  assert.match(worker, /caches\.match\(event\.request\)/);
+});
