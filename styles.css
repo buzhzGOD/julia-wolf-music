@@ -71,7 +71,9 @@ h1 em, h2 em { color: var(--violet); font-style: normal; }
 .release-count { color: var(--muted); font: 10px 'DM Mono', monospace; margin-left: auto; }
 .release-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 35px 19px; padding-top: 30px; }
 .release-item { min-width: 0; }
-.cover-link { display: block; aspect-ratio: 1; position: relative; overflow: hidden; background: #d3d1c9; }
+.cover-link { display: block; aspect-ratio: 1; position: relative; overflow: hidden; background: #d3d1c9; padding: 0; border: 0; width: 100%; cursor: pointer; }
+.release-title-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; text-align: left; }
+.release-title-button:hover { color: var(--violet); }
 .cover-link img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
 .cover-link:hover img { transform: scale(1.04); }
 .cover-play { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; display: grid; place-items: center; background: var(--acid); border-radius: 50%; opacity: 0; transform: translateY(4px); transition: .2s ease; }
@@ -91,6 +93,8 @@ h1 em, h2 em { color: var(--violet); font-style: normal; }
 .track-list audio { grid-column: 1 / -1; width: 100%; height: 34px; accent-color: var(--violet); }
 .track-list li a, .release-listen-link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--lime); text-underline-offset: 3px; }
 .track-list li a { font-size: 10px; }
+.spotify-album-player { margin-top: 10px; min-width: 0; overflow: hidden; border-radius: 8px; background: #171717; }
+.spotify-album-player iframe { display: block; width: 100%; height: 352px; border: 0; }
 .spotify-track-button { justify-self: start; padding: 6px 8px; border: 0; border-radius: 3px; background: #1db954; color: #111; cursor: pointer; font-size: 10px; font-weight: 700; }
 .spotify-track-button:hover { background: #1ed760; }
 .spotify-track-player { grid-column: 1 / -1; min-width: 0; overflow: hidden; border-radius: 8px; background: #171717; }

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases, spotifyEmbedUrl } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -58,6 +58,29 @@ test('keeps only safe official Apple track previews inside each release', () => 
     { title: 'Unsafe preview', artist: 'Julia Wolf', url: 'https://music.apple.com/track2', previewUrl: '', trackNumber: 2, spotifyId: '' },
     { title: 'Unsafe Spotify ID', artist: 'Julia Wolf', url: 'https://music.apple.com/track3', previewUrl: '', trackNumber: 3, spotifyId: '' },
   ]);
+});
+
+test('attaches official Spotify album IDs by normalized release title', () => {
+  const releases = normalizeReleases([
+    { wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'lamb (feat. Kellin Quinn) - Single', releaseDate: '2026-01-01T00:00:00Z', collectionViewUrl: 'https://music.apple.com/us/album/lamb/1', kind: 'album' },
+    { wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'WITH ME [Crankdat Remix] - Single', releaseDate: '2025-12-01T00:00:00Z', collectionViewUrl: 'https://music.apple.com/us/album/with-me/2', kind: 'album' },
+    { wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'Total Unknown - Single', releaseDate: '2025-11-01T00:00:00Z', collectionViewUrl: 'https://music.apple.com/us/album/unknown/3', kind: 'album' },
+  ]);
+  assert.equal(releases[0].spotifyAlbumId, '6q5Ifer7omoq9iBJ6tADaP');
+  assert.equal(releases[1].spotifyAlbumId, '3gHTcUva1zhO2SZHu6dxa8');
+  assert.equal(releases[2].spotifyAlbumId, '');
+});
+
+test('maps a release title to an official Spotify album ID without full normalization', () => {
+  assert.equal(spotifyAlbumIdForTitle('lamb (feat. Kellin Quinn) - Single'), '6q5Ifer7omoq9iBJ6tADaP');
+  assert.equal(spotifyAlbumIdForTitle('WITH ME [Crankdat Remix] - Single'), '3gHTcUva1zhO2SZHu6dxa8');
+  assert.equal(spotifyAlbumIdForTitle('Total Unknown - Single'), '');
+  assert.equal(spotifyAlbumIdForTitle(''), '');
+});
+
+test('builds Spotify album embeds only from a valid official album ID', () => {
+  assert.equal(spotifyAlbumEmbedUrl('6q5Ifer7omoq9iBJ6tADaP'), 'https://open.spotify.com/embed/album/6q5Ifer7omoq9iBJ6tADaP?utm_source=generator');
+  assert.equal(spotifyAlbumEmbedUrl('bad'), '');
 });
 
 test('builds Spotify embeds only from a valid official track ID', () => {
