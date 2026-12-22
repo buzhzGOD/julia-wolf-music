@@ -42,3 +42,18 @@ test('rejects artwork URLs outside Apple image hosting', () => {
 
   assert.equal(releases[0].artwork, '');
 });
+
+test('keeps only safe official Apple track previews inside each release', () => {
+  const releases = normalizeReleases([{
+    wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'Release', collectionViewUrl: 'https://music.apple.com/release',
+    tracks: [
+      { title: 'Playable', artist: 'Julia Wolf', url: 'https://music.apple.com/track', previewUrl: 'https://audio-ssl.itunes.apple.com/sample.m4a', trackNumber: 1 },
+      { title: 'Unsafe preview', artist: 'Julia Wolf', url: 'https://music.apple.com/track2', previewUrl: 'javascript:alert(1)', trackNumber: 2 },
+    ],
+  }]);
+
+  assert.deepEqual(releases[0].tracks, [
+    { title: 'Playable', artist: 'Julia Wolf', url: 'https://music.apple.com/track', previewUrl: 'https://audio-ssl.itunes.apple.com/sample.m4a', trackNumber: 1 },
+    { title: 'Unsafe preview', artist: 'Julia Wolf', url: 'https://music.apple.com/track2', previewUrl: '', trackNumber: 2 },
+  ]);
+});

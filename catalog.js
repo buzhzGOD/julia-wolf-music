@@ -10,6 +10,13 @@
         date: item.releaseDate && Number.isFinite(Date.parse(item.releaseDate)) ? item.releaseDate : '',
         artwork: typeof item.artworkUrl100 === 'string' && /^https:\/\/is\d+-ssl\.mzstatic\.com\//i.test(item.artworkUrl100) ? item.artworkUrl100 : '',
         url: item.collectionViewUrl,
+        tracks: (Array.isArray(item.tracks) ? item.tracks : []).filter((track) => track && typeof track.title === 'string' && typeof track.artist === 'string' && /^https:\/\/music\.apple\.com\//i.test(track.url) && Number.isInteger(track.trackNumber) && track.trackNumber > 0).map((track) => ({
+          title: track.title,
+          artist: track.artist,
+          url: track.url,
+          previewUrl: /^https:\/\/audio-ssl\.itunes\.apple\.com\//i.test(track.previewUrl || '') ? track.previewUrl : '',
+          trackNumber: track.trackNumber,
+        })).sort((a, b) => a.trackNumber - b.trackNumber),
       }))
       .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
   }

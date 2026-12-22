@@ -21,6 +21,13 @@
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const dateLabel = (value) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('ru-RU', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(value)) : 'Дата не указана';
   const isAlbum = (release) => !/\b(single|ep|remix)\b/i.test(release.title);
+  const safeTracks = (tracks) => (Array.isArray(tracks) ? tracks : []).filter((track) => track && typeof track.title === 'string' && typeof track.artist === 'string' && /^https:\/\/music\.apple\.com\//i.test(track.url) && Number.isInteger(track.trackNumber) && track.trackNumber > 0).map((track) => ({
+    title: track.title,
+    artist: track.artist,
+    url: track.url,
+    previewUrl: /^https:\/\/audio-ssl\.itunes\.apple\.com\//i.test(track.previewUrl || '') ? track.previewUrl : '',
+    trackNumber: track.trackNumber,
+  }));
 
   function render() {
     const term = search.value.trim().toLocaleLowerCase('ru');
@@ -39,6 +46,7 @@
         <div class="release-meta"><span>${isAlbum(release) ? 'Альбом / EP' : 'Сингл'}</span><time datetime="${escapeHtml(release.date)}">${escapeHtml(dateLabel(release.date))}</time></div>
         <div class="release-title-row"><h3><a href="${escapeHtml(release.url)}" target="_blank" rel="noreferrer">${escapeHtml(release.title)}</a></h3><button class="favorite-button${favorites.includes(release.url) ? ' is-saved' : ''}" type="button" data-favorite="${escapeHtml(release.url)}" aria-pressed="${favorites.includes(release.url)}" aria-label="${favorites.includes(release.url) ? 'Убрать из сохранённых' : 'Сохранить релиз'}">${favorites.includes(release.url) ? '♥' : '♡'}</button></div>
         <p>${escapeHtml(release.artist)}</p>
+        ${trackMarkup(release)}
       </article>`).join('') : '<p class="empty-state">Ничего не найдено. Попробуйте изменить запрос или фильтр.</p>';
     more.hidden = filtered.length <= 12;
     more.textContent = expanded ? 'Свернуть список ↑' : 'Показать все релизы ↓';
@@ -49,6 +57,12 @@
       const year = releases[0].date ? new Date(releases[0].date).getUTCFullYear() : '';
       document.querySelector('#hero-release-date').textContent = year ? `РЕЛИЗ · ${year}` : 'СВЕЖИЕ РЕЛИЗЫ';
     }
+  }
+
+  function trackMarkup(release) {
+    const tracks = safeTracks(release.tracks);
+    if (!tracks.length) return '';
+    return `<details class="track-list"><summary>Треки · ${tracks.length}</summary><ol>${tracks.map((track) => `<li><span class="track-title">${escapeHtml(track.title)}</span>${track.previewUrl ? `<audio controls preload="none" aria-label="Предпрослушать ${escapeHtml(track.title)}" src="${escapeHtml(track.previewUrl)}"></audio>` : '<span class="preview-unavailable">Превью недоступно</span>'}<a href="${escapeHtml(track.url)}" target="_blank" rel="noreferrer" aria-label="Открыть ${escapeHtml(track.title)} в Apple Music">Открыть</a></li>`).join('')}</ol><small>Короткие официальные превью Apple Music; полный трек — в Apple Music или Spotify.</small></details>`;
   }
 
   function loadCatalog() {

@@ -14,7 +14,7 @@ Install the site as an app from the browser menu: on Android Chrome choose **⋮
 
 The site is a Progressive Web App (PWA), not a separate Android APK. The desktop shortcut is `Julia Wolf.url`; keep `Julia Wolf.ico` beside it when copying the shortcut.
 
-The Spotify player is embedded from Julia Wolf's verified artist profile. Playback availability, previews, and account requirements are controlled by Spotify and may vary by region.
+Each release card can expand its Apple Music track list and play official short audio previews directly on this site when Apple provides them. Use the track or release link for full playback in Apple Music. The Spotify artist player is also embedded from Julia Wolf's verified profile; full playback, login requirements, and regional availability are controlled by Spotify.
 
 ## Official sources verified
 

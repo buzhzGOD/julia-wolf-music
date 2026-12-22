@@ -12,6 +12,30 @@ def response(payload):
 
 
 class UpdateCatalogTests(unittest.TestCase):
+    def test_fetch_catalog_attaches_tracks_and_official_audio_previews(self):
+        album = {
+            "wrapperType": "collection",
+            "artistName": "Julia Wolf",
+            "collectionName": "New Single",
+            "releaseDate": "2026-01-01T00:00:00Z",
+            "collectionId": 42,
+            "collectionViewUrl": "https://music.apple.com/us/album/new-single/42",
+        }
+        track = {
+            "wrapperType": "track",
+            "artistName": "Julia Wolf",
+            "trackName": "New Song",
+            "collectionId": 42,
+            "trackViewUrl": "https://music.apple.com/us/album/new-song/42?i=43",
+            "previewUrl": "https://audio-ssl.itunes.apple.com/preview.m4a",
+            "trackNumber": 1,
+        }
+        payloads = {"entity=album": {"results": [{"wrapperType": "artist"}, album]}, "entity=song": {"results": [{"wrapperType": "artist"}, track]}}
+
+        result = update_catalog.fetch_catalog(opener=lambda url, **kwargs: response(payloads["entity=song" if "entity=song" in url else "entity=album"]))
+
+        self.assertEqual([{"title": "New Song", "artist": "Julia Wolf", "url": track["trackViewUrl"], "previewUrl": track["previewUrl"], "trackNumber": 1}], result[0]["tracks"])
+
     def test_fetch_catalog_keeps_only_safe_julia_wolf_releases_newest_first(self):
         records = [
             {
