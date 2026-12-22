@@ -1,5 +1,5 @@
 const CACHE = 'julia-wolf-shell-v1';
-const SHELL = ['./', './index.html', './styles.css', './catalog.js', './site-state.js', './app.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
+const SHELL = ['./', './index.html', './styles.css', './catalog.js', './site-state.js', './app.js', './pwa.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

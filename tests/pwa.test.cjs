@@ -31,6 +31,16 @@ test('site links manifest and registers a scoped service worker', () => {
 
 test('service worker refreshes cached app files from network and falls back offline', () => {
   const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const pwa = fs.readFileSync(path.join(root, 'pwa.js'), 'utf8');
   assert.match(worker, /fetch\(event\.request\)/);
   assert.match(worker, /caches\.match\(event\.request\)/);
+  assert.match(worker, /self\.skipWaiting\(\)/);
+  assert.match(pwa, /window\.location\.reload\(\)/);
+});
+
+test('desktop shortcut uses the public URL and a portable icon name', () => {
+  const shortcut = fs.readFileSync(path.join(root, 'Julia Wolf.url'), 'utf8');
+  assert.match(shortcut, /URL=https:\/\/buzhzgod\.github\.io\/julia-wolf-music\//);
+  assert.match(shortcut, /IconFile=Julia Wolf\.ico/);
+  assert.ok(fs.existsSync(path.join(root, 'Julia Wolf.ico')));
 });

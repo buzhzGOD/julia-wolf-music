@@ -12,7 +12,7 @@ GitHub Pages deploys on every push to `main`. GitHub Actions refreshes the offic
 
 Install the site as an app from the browser menu: on Android Chrome choose **⋮ → Add to Home screen**; on Windows Chrome or Edge use the install icon in the address bar or the browser menu's **Install this site as an app**. Opening the installed app checks for a new version. Browser background updates while the app is fully closed are not guaranteed.
 
-The site is a Progressive Web App (PWA), not a separate Android APK. The desktop shortcut is a `.url` link to the published site.
+The site is a Progressive Web App (PWA), not a separate Android APK. The desktop shortcut is `Julia Wolf.url`; keep `Julia Wolf.ico` beside it when copying the shortcut.
 
 The Spotify player is embedded from Julia Wolf's verified artist profile. Playback availability, previews, and account requirements are controlled by Spotify and may vary by region.
 

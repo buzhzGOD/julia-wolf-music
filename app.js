@@ -59,6 +59,7 @@
     refresh.disabled = true;
     let script;
     let timeout;
+    let liveFallbackStarted = false;
 
     function finish(error, payload) {
       if (current !== requestId) return;
@@ -85,18 +86,22 @@
     }
 
     const hostedTimeout = window.setTimeout(() => {
-      if (current === requestId && !script) loadLiveCatalog();
+      if (current === requestId && !script) {
+        liveFallbackStarted = true;
+        loadLiveCatalog();
+      }
     }, 4000);
     fetch(hostedCatalog, { cache: 'no-store' }).then((response) => {
       if (!response.ok) throw new Error('Опубликованный каталог недоступен');
       return response.json();
     }).then((snapshot) => {
-      if (current !== requestId) return;
+      if (current !== requestId || liveFallbackStarted) return;
       window.clearTimeout(hostedTimeout);
       finish(null, { releases: Array.isArray(snapshot) ? snapshot : snapshot?.releases, updatedAt: snapshot?.updatedAt });
     }).catch(() => {
-      if (current !== requestId) return;
+      if (current !== requestId || liveFallbackStarted) return;
       window.clearTimeout(hostedTimeout);
+      liveFallbackStarted = true;
       loadLiveCatalog();
     });
 
