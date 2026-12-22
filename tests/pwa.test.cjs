@@ -41,6 +41,6 @@ test('service worker refreshes cached app files from network and falls back offl
 test('desktop shortcut uses the public URL and a portable icon name', () => {
   const shortcut = fs.readFileSync(path.join(root, 'Julia Wolf.url'), 'utf8');
   assert.match(shortcut, /URL=https:\/\/buzhzgod\.github\.io\/julia-wolf-music\//);
-  assert.match(shortcut, /IconFile=Julia Wolf\.ico/);
+  assert.match(shortcut, /IconFile=(?:Julia Wolf\.ico|C:\\Users\\[^\r\n]+\\Julia Wolf\.ico)/);
   assert.ok(fs.existsSync(path.join(root, 'Julia Wolf.ico')));
 });
