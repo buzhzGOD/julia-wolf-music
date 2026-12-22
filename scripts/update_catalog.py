@@ -12,6 +12,18 @@ from urllib.request import urlopen
 LOOKUP_URL = "https://itunes.apple.com/lookup?id=1482698876&entity=album&limit=200"
 SONGS_URL = "https://itunes.apple.com/lookup?id=1482698876&entity=song&limit=200"
 OUTPUT = Path(__file__).resolve().parents[1] / "releases.json"
+SPOTIFY_TOP_TRACKS = {
+    "in my room": "2Ui2JtVjnbHZuExldryCOA",
+    "dog house (feat. julia wolf & yeat)": "47Sa7pC00F7D5Z0i7HC5la",
+    "lamb (feat. kellin quinn)": "4KcJQSNtKzqi42wAdhlIml",
+    "iris": "5NnHfx430GU4gpG7Q285hZ",
+    "wishbone": "6shsZ1o6lpvx09jHUxXuiU",
+    "with me - crankdat remix": "0CNeSfSqaXGDkTKOG8soRk",
+    "last summer": "1jn9WfwLmjCH34BCrUFJj8",
+    "with me": "2LwVs4VcKzTgeqM0QaXDvh",
+    "in my room - acoustic": "5wht91j4wnPotO8iClHkI3",
+    "jennifer's body": "7Cs6hyQ9Ecyjejra0PTJnl",
+}
 
 
 def fetch_catalog(opener=urlopen):
@@ -44,7 +56,11 @@ def fetch_catalog(opener=urlopen):
         number = item.get("trackNumber")
         if not isinstance(number, int) or number < 1:
             number = 0
-        tracks_by_collection.setdefault(collection_id, []).append({"title": title.strip(), "artist": artist, "url": url, "previewUrl": preview, "trackNumber": number})
+        track = {"title": title.strip(), "artist": artist, "url": url, "previewUrl": preview, "trackNumber": number}
+        spotify_id = SPOTIFY_TOP_TRACKS.get(title.strip().casefold())
+        if spotify_id:
+            track["spotifyId"] = spotify_id
+        tracks_by_collection.setdefault(collection_id, []).append(track)
 
     releases = []
     for item in albums:

@@ -14,7 +14,7 @@ Install the site as an app from the browser menu: on Android Chrome choose **⋮
 
 The site is a Progressive Web App (PWA), not a separate Android APK. The desktop shortcut is `Julia Wolf.url`; keep `Julia Wolf.ico` beside it when copying the shortcut.
 
-Each release card can expand its Apple Music track list and play official short audio previews directly on this site when Apple provides them. Use the track or release link for full playback in Apple Music. The Spotify artist player is also embedded from Julia Wolf's verified profile; full playback, login requirements, and regional availability are controlled by Spotify.
+Each release card can expand its Apple Music track list and play official short audio previews directly on this site when Apple provides them. Tracks that Spotify officially lists in Julia Wolf's public Top Tracks also get an on-demand **Слушать в Spotify** embed, loaded only when clicked so the page does not create many heavy iframes. The Spotify artist player is embedded from Julia Wolf's verified profile too. Full Spotify playback, login requirements, preview-only fallbacks, and regional availability are controlled by Spotify; mapping more than the current Top Tracks would require a Spotify Web API app and its credentials, which this static site does not hold.
 
 ## Official sources verified
 

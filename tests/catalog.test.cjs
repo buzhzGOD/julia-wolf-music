@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -47,13 +47,20 @@ test('keeps only safe official Apple track previews inside each release', () => 
   const releases = normalizeReleases([{
     wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'Release', collectionViewUrl: 'https://music.apple.com/release',
     tracks: [
-      { title: 'Playable', artist: 'Julia Wolf', url: 'https://music.apple.com/track', previewUrl: 'https://audio-ssl.itunes.apple.com/sample.m4a', trackNumber: 1 },
+      { title: 'Playable', artist: 'Julia Wolf', url: 'https://music.apple.com/track', previewUrl: 'https://audio-ssl.itunes.apple.com/sample.m4a', trackNumber: 1, spotifyId: '2Ui2JtVjnbHZuExldryCOA' },
+      { title: 'Unsafe Spotify ID', artist: 'Julia Wolf', url: 'https://music.apple.com/track3', previewUrl: '', trackNumber: 3, spotifyId: 'javascript:alert(1)' },
       { title: 'Unsafe preview', artist: 'Julia Wolf', url: 'https://music.apple.com/track2', previewUrl: 'javascript:alert(1)', trackNumber: 2 },
     ],
   }]);
 
   assert.deepEqual(releases[0].tracks, [
-    { title: 'Playable', artist: 'Julia Wolf', url: 'https://music.apple.com/track', previewUrl: 'https://audio-ssl.itunes.apple.com/sample.m4a', trackNumber: 1 },
-    { title: 'Unsafe preview', artist: 'Julia Wolf', url: 'https://music.apple.com/track2', previewUrl: '', trackNumber: 2 },
+    { title: 'Playable', artist: 'Julia Wolf', url: 'https://music.apple.com/track', previewUrl: 'https://audio-ssl.itunes.apple.com/sample.m4a', trackNumber: 1, spotifyId: '2Ui2JtVjnbHZuExldryCOA' },
+    { title: 'Unsafe preview', artist: 'Julia Wolf', url: 'https://music.apple.com/track2', previewUrl: '', trackNumber: 2, spotifyId: '' },
+    { title: 'Unsafe Spotify ID', artist: 'Julia Wolf', url: 'https://music.apple.com/track3', previewUrl: '', trackNumber: 3, spotifyId: '' },
   ]);
+});
+
+test('builds Spotify embeds only from a valid official track ID', () => {
+  assert.equal(spotifyEmbedUrl('2Ui2JtVjnbHZuExldryCOA'), 'https://open.spotify.com/embed/track/2Ui2JtVjnbHZuExldryCOA?utm_source=generator');
+  assert.equal(spotifyEmbedUrl('javascript:alert(1)'), '');
 });
