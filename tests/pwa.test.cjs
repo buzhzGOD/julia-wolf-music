@@ -1,0 +1,26 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+
+test('PWA manifest declares standalone app and required PNG icons', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.name, 'Julia Wolf — музыка и релизы');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, './');
+  assert.deepEqual(manifest.icons.map((icon) => icon.sizes), ['192x192', '512x512']);
+  for (const icon of manifest.icons) {
+    const bytes = fs.readFileSync(path.join(root, icon.src));
+    assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a');
+    assert.equal(bytes.readUInt32BE(16), Number(icon.sizes.split('x')[0]));
+  }
+});
+
+test('site links manifest and registers a scoped service worker', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const pwa = fs.readFileSync(path.join(root, 'pwa.js'), 'utf8');
+  assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
+  assert.match(pwa, /serviceWorker\.register\('\.\/sw\.js'/);
+});

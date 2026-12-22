@@ -1,0 +1,140 @@
+(function () {
+  const lookup = 'https://itunes.apple.com/lookup?id=1482698876&entity=album&limit=200&callback=__juliaWolfCatalog';
+  const hostedCatalog = './releases.json';
+  const list = document.querySelector('#release-list');
+  const status = document.querySelector('#update-status');
+  const count = document.querySelector('#release-count');
+  const search = document.querySelector('#search-input');
+  const more = document.querySelector('#show-more');
+  const refresh = document.querySelector('#refresh-button');
+  const filters = [...document.querySelectorAll('.filter-button')];
+  const storage = window.JuliaWolfState;
+  let localStore;
+  try { localStore = window.localStorage; } catch { localStore = null; }
+  const isSafeRelease = (release) => release && typeof release.title === 'string' && typeof release.artist === 'string' && /^https:\/\/music\.apple\.com\//i.test(release.url) && (!release.artwork || /^https:\/\/is\d+-ssl\.mzstatic\.com\//i.test(release.artwork));
+  let releases = storage && localStore ? storage.readCatalog(localStore).filter(isSafeRelease) : [];
+  let favorites = storage && localStore ? storage.readFavorites(localStore).filter((url) => /^https:\/\/music\.apple\.com\//i.test(url)) : [];
+  let selected = 'all';
+  let expanded = false;
+  let requestId = 0;
+
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  const dateLabel = (value) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('ru-RU', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(value)) : 'Дата не указана';
+  const isAlbum = (release) => !/\b(single|ep|remix)\b/i.test(release.title);
+
+  function render() {
+    const term = search.value.trim().toLocaleLowerCase('ru');
+    const filtered = releases.filter((release) => {
+      const matchesType = selected === 'all' || (selected === 'favorite' ? favorites.includes(release.url) : selected === 'album' ? isAlbum(release) : !isAlbum(release));
+      return matchesType && `${release.title} ${release.artist}`.toLocaleLowerCase('ru').includes(term);
+    });
+    const visible = expanded ? filtered : filtered.slice(0, 12);
+    count.textContent = `${filtered.length} ${filtered.length === 1 ? 'релиз' : 'релизов'}`;
+    list.innerHTML = visible.length ? visible.map((release) => `
+      <article class="release-item">
+        <a class="cover-link" href="${escapeHtml(release.url)}" target="_blank" rel="noreferrer" aria-label="Открыть ${escapeHtml(release.title)} в Apple Music">
+          ${release.artwork ? `<img src="${escapeHtml(release.artwork.replace(/100x100bb/, '600x600bb'))}" alt="Обложка ${escapeHtml(release.title)}" loading="lazy">` : '<span class="cover-fallback">JW</span>'}
+          <span class="cover-play" aria-hidden="true">↗</span>
+        </a>
+        <div class="release-meta"><span>${isAlbum(release) ? 'Альбом / EP' : 'Сингл'}</span><time datetime="${escapeHtml(release.date)}">${escapeHtml(dateLabel(release.date))}</time></div>
+        <div class="release-title-row"><h3><a href="${escapeHtml(release.url)}" target="_blank" rel="noreferrer">${escapeHtml(release.title)}</a></h3><button class="favorite-button${favorites.includes(release.url) ? ' is-saved' : ''}" type="button" data-favorite="${escapeHtml(release.url)}" aria-pressed="${favorites.includes(release.url)}" aria-label="${favorites.includes(release.url) ? 'Убрать из сохранённых' : 'Сохранить релиз'}">${favorites.includes(release.url) ? '♥' : '♡'}</button></div>
+        <p>${escapeHtml(release.artist)}</p>
+      </article>`).join('') : '<p class="empty-state">Ничего не найдено. Попробуйте изменить запрос или фильтр.</p>';
+    more.hidden = filtered.length <= 12;
+    more.textContent = expanded ? 'Свернуть список ↑' : 'Показать все релизы ↓';
+
+    if (releases[0]) {
+      const hero = document.querySelector('#hero-cover');
+      if (releases[0].artwork) hero.style.backgroundImage = `url("${releases[0].artwork.replace(/100x100bb/, '600x600bb')}")`;
+      const year = releases[0].date ? new Date(releases[0].date).getUTCFullYear() : '';
+      document.querySelector('#hero-release-date').textContent = year ? `РЕЛИЗ · ${year}` : 'СВЕЖИЕ РЕЛИЗЫ';
+    }
+  }
+
+  function loadCatalog() {
+    const current = ++requestId;
+    const callbackName = `__juliaWolfCatalog${current}`;
+    status.classList.remove('is-error');
+    status.innerHTML = '<i></i> Обновляем каталог';
+    refresh.disabled = true;
+    let script;
+    let timeout;
+
+    function finish(error, payload) {
+      if (current !== requestId) return;
+      window.clearTimeout(timeout);
+      delete window[callbackName];
+      script?.remove();
+      refresh.disabled = false;
+      if (error) {
+        status.classList.add('is-error');
+        status.innerHTML = `<i></i> ${releases.length ? 'Офлайн · сохранённый каталог' : 'Не удалось обновить каталог'}`;
+        if (!releases.length) list.innerHTML = '<p class="empty-state">Каталог временно недоступен. Откройте <a href="https://music.apple.com/us/artist/julia-wolf/1482698876" target="_blank" rel="noreferrer">официальную страницу Julia Wolf в Apple Music</a>.</p>';
+        return;
+      }
+      const records = Array.isArray(payload?.releases) ? payload.releases : Array.isArray(payload?.results) ? payload.results : [];
+      releases = Array.isArray(payload?.releases) ? records.filter(isSafeRelease) : window.JuliaWolfCatalog.normalizeReleases(records);
+      if (!releases.length) {
+        finish(new Error('Каталог пуст'));
+        return;
+      }
+      if (storage && localStore) storage.saveCatalog(localStore, releases);
+      favorites = storage && localStore ? storage.readFavorites(localStore).filter((url) => /^https:\/\/music\.apple\.com\//i.test(url)) : favorites;
+      status.innerHTML = `<i></i> ${payload?.updatedAt ? `Каталог · ${dateLabel(payload.updatedAt)}` : `Обновлено ${new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date())}`}`;
+      render();
+    }
+
+    const hostedTimeout = window.setTimeout(() => {
+      if (current === requestId && !script) loadLiveCatalog();
+    }, 4000);
+    fetch(hostedCatalog, { cache: 'no-store' }).then((response) => {
+      if (!response.ok) throw new Error('Опубликованный каталог недоступен');
+      return response.json();
+    }).then((snapshot) => {
+      if (current !== requestId) return;
+      window.clearTimeout(hostedTimeout);
+      finish(null, { releases: Array.isArray(snapshot) ? snapshot : snapshot?.releases, updatedAt: snapshot?.updatedAt });
+    }).catch(() => {
+      if (current !== requestId) return;
+      window.clearTimeout(hostedTimeout);
+      loadLiveCatalog();
+    });
+
+    function loadLiveCatalog() {
+      if (current !== requestId || script) return;
+      script = document.createElement('script');
+      timeout = window.setTimeout(() => finish(new Error('Превышено время ожидания каталога')), 12000);
+      window[callbackName] = (payload) => finish(null, payload);
+      script.onerror = () => finish(new Error('Ошибка сети'));
+      script.src = lookup.replace('__juliaWolfCatalog', callbackName);
+      document.head.appendChild(script);
+    }
+  }
+
+  search.addEventListener('input', () => { expanded = false; render(); });
+  filters.forEach((button) => button.addEventListener('click', () => {
+    selected = button.dataset.filter;
+    expanded = false;
+    filters.forEach((item) => { const active = item === button; item.classList.toggle('is-active', active); item.setAttribute('aria-pressed', String(active)); });
+    render();
+  }));
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-favorite]');
+    if (!button || !storage || !localStore) return;
+    favorites = storage.toggleFavorite(localStore, button.dataset.favorite);
+    render();
+  });
+  more.addEventListener('click', () => { expanded = !expanded; render(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      event.preventDefault();
+      search.focus();
+    }
+  });
+  refresh.addEventListener('click', loadCatalog);
+  if (releases.length) {
+    status.innerHTML = '<i></i> Сохранённый каталог';
+    render();
+  }
+  loadCatalog();
+})();
