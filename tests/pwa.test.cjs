@@ -16,6 +16,10 @@ test('PWA manifest declares standalone app and required PNG icons', () => {
     assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a');
     assert.equal(bytes.readUInt32BE(16), Number(icon.sizes.split('x')[0]));
   }
+  const desktopIcon = fs.readFileSync(path.join(root, 'icons', 'icon.ico'));
+  assert.equal(desktopIcon.readUInt16LE(0), 0);
+  assert.equal(desktopIcon.readUInt16LE(2), 1);
+  assert.equal(desktopIcon.readUInt16LE(4), 1);
 });
 
 test('site links manifest and registers a scoped service worker', () => {

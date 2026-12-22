@@ -62,3 +62,8 @@ def png(size):
 
 for dimension in (192, 512):
     (ROOT / "icons" / f"icon-{dimension}.png").write_bytes(png(dimension))
+
+image = png(256)
+header = struct.pack("<HHH", 0, 1, 1)
+entry = struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(image), 22)
+(ROOT / "icons" / "icon.ico").write_bytes(header + entry + image)
