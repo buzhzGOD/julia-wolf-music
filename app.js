@@ -47,12 +47,12 @@
       const playLabel = albumId ? `Слушать ${escapeHtml(release.title)} прямо на сайте` : `Показать треки ${escapeHtml(release.title)}`;
       return `
       <article class="release-item">
-        <button class="cover-link" type="button" ${albumId ? `data-album-spotify="${escapeHtml(albumId)}"` : 'data-open-tracks'} aria-label="${playLabel}">
+        <button class="cover-link" type="button" ${albumId ? `data-album-spotify="${escapeHtml(albumId)}" aria-expanded="false"` : 'data-open-tracks'} aria-label="${playLabel}">
           ${release.artwork ? `<img src="${escapeHtml(release.artwork.replace(/100x100bb/, '600x600bb'))}" alt="Обложка ${escapeHtml(release.title)}" loading="lazy">` : '<span class="cover-fallback">JW</span>'}
-          <span class="cover-play" aria-hidden="true">▶</span>
+          <span class="cover-play" aria-hidden="true">${albumId ? '▶ Слушать' : '▶ Треки'}</span>
         </button>
         <div class="release-meta"><span>${isAlbum(release) ? 'Альбом / EP' : 'Сингл'}</span><time datetime="${escapeHtml(release.date)}">${escapeHtml(dateLabel(release.date))}</time></div>
-        <div class="release-title-row"><h3><button class="release-title-button" type="button" ${albumId ? `data-album-spotify="${escapeHtml(albumId)}"` : 'data-open-tracks'}>${escapeHtml(release.title)}</button></h3><button class="favorite-button${favorites.includes(release.url) ? ' is-saved' : ''}" type="button" data-favorite="${escapeHtml(release.url)}" aria-pressed="${favorites.includes(release.url)}" aria-label="${favorites.includes(release.url) ? 'Убрать из сохранённых' : 'Сохранить релиз'}">${favorites.includes(release.url) ? '♥' : '♡'}</button></div>
+        <div class="release-title-row"><h3><button class="release-title-button" type="button" ${albumId ? `data-album-spotify="${escapeHtml(albumId)}" aria-expanded="false"` : 'data-open-tracks'}>${escapeHtml(release.title)}</button></h3><button class="favorite-button${favorites.includes(release.url) ? ' is-saved' : ''}" type="button" data-favorite="${escapeHtml(release.url)}" aria-pressed="${favorites.includes(release.url)}" aria-label="${favorites.includes(release.url) ? 'Убрать из сохранённых' : 'Сохранить релиз'}">${favorites.includes(release.url) ? '♥' : '♡'}</button></div>
         <p>${escapeHtml(release.artist)}</p>
         ${albumId ? '<div class="spotify-album-player" hidden></div>' : ''}
         ${trackMarkup(release)}
@@ -65,14 +65,14 @@
       const hero = document.querySelector('#hero-cover');
       if (releases[0].artwork) hero.style.backgroundImage = `url("${releases[0].artwork.replace(/100x100bb/, '600x600bb')}")`;
       const year = releases[0].date ? new Date(releases[0].date).getUTCFullYear() : '';
-      document.querySelector('#hero-release-date').textContent = year ? `РЕЛИЗ · ${year}` : 'СВЕЖИЕ РЕЛИЗЫ';
+      document.querySelector('#hero-release-date').textContent = year ? `Релиз · ${year}` : 'Свежие релизы';
     }
   }
 
   function trackMarkup(release) {
     const tracks = safeTracks(release.tracks);
     if (!tracks.length) return '';
-    return `<details class="track-list"><summary>Треки · ${tracks.length}</summary><ol>${tracks.map((track) => `<li><span class="track-title">${escapeHtml(track.title)}</span>${track.previewUrl ? `<audio controls preload="none" aria-label="Предпрослушать ${escapeHtml(track.title)}" src="${escapeHtml(track.previewUrl)}"></audio>` : '<span class="preview-unavailable">Превью недоступно</span>'}${track.spotifyId ? `<button class="spotify-track-button" type="button" data-spotify-id="${escapeHtml(track.spotifyId)}" aria-expanded="false">Слушать в Spotify</button><div class="spotify-track-player" hidden></div>` : ''}<a href="${escapeHtml(track.url)}" target="_blank" rel="noreferrer" aria-label="Открыть ${escapeHtml(track.title)} в Apple Music">Apple Music ↗</a></li>`).join('')}</ol><small>Spotify может запросить вход; доступность полного трека зависит от аккаунта и региона. Apple Music предлагает короткие превью.</small></details>`;
+    return `<details class="track-list"><summary>Треки · ${tracks.length}</summary><ol>${tracks.map((track) => `<li><span class="track-title">${escapeHtml(track.title)}</span><a href="${escapeHtml(track.url)}" target="_blank" rel="noreferrer" aria-label="Открыть ${escapeHtml(track.title)} в Apple Music">Apple Music ↗</a>${track.previewUrl ? `<audio controls preload="none" aria-label="Предпрослушать ${escapeHtml(track.title)}" src="${escapeHtml(track.previewUrl)}"></audio>` : '<span class="preview-unavailable">Превью недоступно</span>'}${track.spotifyId ? `<button class="spotify-track-button" type="button" data-spotify-id="${escapeHtml(track.spotifyId)}" aria-expanded="false">Слушать в Spotify</button><div class="spotify-track-player" hidden></div>` : ''}</li>`).join('')}</ol><small>Spotify может запросить вход; доступность полного трека зависит от аккаунта и региона. Apple Music предлагает короткие превью.</small></details>`;
   }
 
   function loadCatalog() {
@@ -140,6 +140,12 @@
     }
   }
 
+  function closePlayers() {
+    list.querySelectorAll('.spotify-album-player, .spotify-track-player').forEach((player) => { player.hidden = true; player.replaceChildren(); });
+    list.querySelectorAll('[data-album-spotify][aria-expanded]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+    list.querySelectorAll('[data-spotify-id]').forEach((button) => { button.setAttribute('aria-expanded', 'false'); button.textContent = 'Слушать в Spotify'; });
+  }
+
   search.addEventListener('input', () => { expanded = false; render(); });
   filters.forEach((button) => button.addEventListener('click', () => {
     selected = button.dataset.filter;
@@ -148,10 +154,18 @@
     render();
   }));
   list.addEventListener('click', (event) => {
+    if (event.target.closest('[data-close-player]')) {
+      closePlayers();
+      return;
+    }
     const openTracks = event.target.closest('[data-open-tracks]');
     if (openTracks) {
       const details = openTracks.closest('.release-item').querySelector('.track-list');
-      if (details) details.open = true;
+      if (details) {
+        closePlayers();
+        details.open = true;
+        details.scrollIntoView({ block: 'nearest' });
+      }
       return;
     }
     const albumButton = event.target.closest('[data-album-spotify]');
@@ -162,18 +176,31 @@
       const article = albumButton.closest('.release-item');
       const slot = article.querySelector('.spotify-album-player');
       const isOpen = !slot.hidden;
-      list.querySelectorAll('.spotify-album-player').forEach((player) => { player.hidden = true; player.replaceChildren(); });
+      closePlayers();
       if (!isOpen) {
+        const title = article.querySelector('h3').textContent;
+        const bar = document.createElement('div');
+        bar.className = 'player-bar';
+        const label = document.createElement('span');
+        label.textContent = `Слушать · ${title}`;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'player-close';
+        close.dataset.closePlayer = '';
+        close.textContent = 'Закрыть';
+        bar.append(label, close);
         const frame = document.createElement('iframe');
         frame.src = url;
-        frame.title = `Julia Wolf — ${article.querySelector('h3').textContent} в Spotify`;
+        frame.title = `Julia Wolf — ${title} в Spotify`;
         frame.width = '100%';
         frame.height = '352';
         frame.loading = 'lazy';
         frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
         frame.referrerPolicy = 'strict-origin-when-cross-origin';
-        slot.appendChild(frame);
+        slot.append(bar, frame);
         slot.hidden = false;
+        article.querySelectorAll('[data-album-spotify][aria-expanded]').forEach((button) => button.setAttribute('aria-expanded', 'true'));
+        slot.scrollIntoView({ block: 'nearest' });
       }
       return;
     }
@@ -183,9 +210,7 @@
       if (!url) return;
       const slot = spotifyButton.nextElementSibling;
       const isOpen = !slot.hidden;
-      list.querySelectorAll('.spotify-track-player').forEach((player) => { player.hidden = true; player.replaceChildren(); });
-      list.querySelectorAll('.spotify-album-player').forEach((player) => { player.hidden = true; player.replaceChildren(); });
-      list.querySelectorAll('[data-spotify-id]').forEach((button) => { button.setAttribute('aria-expanded', 'false'); button.textContent = 'Слушать в Spotify'; });
+      closePlayers();
       if (!isOpen) {
         const frame = document.createElement('iframe');
         frame.src = url;

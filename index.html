@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#e9e8e3">
-    <meta name="description" content="Новые релизы, альбомы и официальные площадки Julia Wolf в одном месте.">
+    <meta name="theme-color" content="#f7f5f0">
+    <meta name="description" content="Релизы, плеер и официальные площадки Julia Wolf в одном месте.">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
     <title>Julia Wolf — музыка и релизы</title>
@@ -18,7 +18,7 @@
   </head>
   <body>
     <header class="topbar">
-      <a class="wordmark" href="#top" aria-label="Julia Wolf — наверх">JW<span>✳</span></a>
+      <a class="wordmark" href="#top" aria-label="Julia Wolf — наверх">Julia Wolf<span>✳</span></a>
       <nav aria-label="Основная навигация">
         <a href="#releases">Релизы</a>
         <a href="#listen">Слушать</a>
@@ -30,35 +30,32 @@
     <main id="top">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="kicker"><span class="live-dot"></span> всё о музыке Julia Wolf</p>
-          <h1 id="hero-title">Слушай<br><em>громче.</em></h1>
-          <p class="hero-note">Новые песни, альбомы и все официальные площадки — в одном месте.</p>
-          <a class="hero-link" href="#releases">К релизам <span>↓</span></a>
+          <p class="kicker">Официальная музыка и релизы</p>
+          <h1 id="hero-title">Музыка<br>Julia Wolf</h1>
+          <p class="hero-note">Новые песни, альбомы и официальные площадки — в одном спокойном месте. Слушайте прямо на сайте.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#releases">Слушать релизы</a>
+            <a class="button button-quiet" href="#listen">Все площадки</a>
+          </div>
         </div>
-        <div class="hero-art" aria-label="Обложка последнего релиза">
-          <div class="art-orbit orbit-one"></div>
-          <div class="art-orbit orbit-two"></div>
-          <div class="art-caption"><span>JULIA WOLF</span><span id="hero-release-date">СВЕЖИЕ РЕЛИЗЫ</span></div>
-          <div class="hero-art-title">J<br>W</div>
-          <div class="art-stamp">PLAY<br>IT<br>LOUD</div>
+        <div class="hero-art">
           <div id="hero-cover" class="hero-cover" aria-hidden="true"></div>
+          <div class="hero-caption">
+            <span>Последний релиз</span>
+            <span id="hero-release-date">Свежие релизы</span>
+          </div>
         </div>
-        <div class="hero-side-note">независимый гид<br>по официальной музыке</div>
       </section>
 
-      <section class="ticker" aria-label="Официальные источники">
-        <div>НОВЫЕ РЕЛИЗЫ <span>✳</span> ТОЛЬКО ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ <span>✳</span> ВСЁ В ОДНОМ МЕСТЕ <span>✳</span> НОВЫЕ РЕЛИЗЫ <span>✳</span> ТОЛЬКО ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ <span>✳</span></div>
-      </section>
-
-      <section class="releases section-wrap" id="releases">
+      <section class="releases section-wrap" id="releases" aria-labelledby="releases-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">Дискография · Apple Music</p>
-            <h2>Последние <em>релизы</em></h2>
+            <h2 id="releases-title">Релизы</h2>
+            <p class="section-note">Каталог обновляется автоматически из официальных источников.</p>
           </div>
           <div class="update-block">
             <span id="update-status" class="status-line"><i></i> Загружаем каталог</span>
-            <button id="refresh-button" class="refresh-button" type="button">Обновить ↻</button>
+            <button id="refresh-button" class="refresh-button" type="button">Обновить</button>
           </div>
         </div>
 
@@ -72,42 +69,48 @@
           </div>
           <span id="release-count" class="release-count"></span>
         </div>
+        <p class="play-hint">Нажмите на обложку или название — плеер откроется прямо на странице.</p>
 
         <div id="release-list" class="release-grid" aria-live="polite">
           <p class="empty-state">Подключаем официальный каталог Apple Music…</p>
         </div>
         <button id="show-more" class="show-more" type="button" hidden>Показать все релизы <span>↓</span></button>
-          <p class="source-note">Каталог обновляется автоматически каждые 6 часов. Даты и обложки — из Apple Music.</p>
+        <p class="source-note">Даты и обложки — из Apple Music. Обновление каждые 6 часов.</p>
       </section>
 
-      <section class="listen-section" id="listen">
-        <div class="listen-intro">
-          <p class="kicker">Где слушать и следить</p>
-          <h2>Julia Wolf,<br><em>везде.</em></h2>
-          <p>Только подтверждённые официальные страницы и площадки.</p>
-        </div>
-        <div class="platform-grid">
-          <a class="platform platform-featured" href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noreferrer"><span class="platform-mark">◉</span><span><b>Spotify</b><small>Музыка</small></span><span class="external">↗</span></a>
-          <a class="platform" href="https://music.apple.com/us/artist/julia-wolf/1482698876" target="_blank" rel="noreferrer"><span class="platform-mark apple-mark">♫</span><span><b>Apple Music</b><small>Музыка и клипы</small></span><span class="external">↗</span></a>
-          <a class="platform" href="https://www.youtube.com/channel/UCO5E5lH8cR9v2ya0BpdoAwA" target="_blank" rel="noreferrer"><span class="platform-mark youtube-mark">▶</span><span><b>YouTube</b><small>Клипы и видео</small></span><span class="external">↗</span></a>
-          <a class="platform" href="https://soundcloud.com/juliawolfnyc" target="_blank" rel="noreferrer"><span class="platform-mark sound-mark">☁</span><span><b>SoundCloud</b><small>Музыка</small></span><span class="external">↗</span></a>
-          <a class="platform" href="https://www.instagram.com/juliawolfnyc/" target="_blank" rel="noreferrer"><span class="platform-mark">◎</span><span><b>Instagram</b><small>Новости и фото</small></span><span class="external">↗</span></a>
-          <a class="platform" href="https://www.tiktok.com/@juliawolfnyc" target="_blank" rel="noreferrer"><span class="platform-mark">♪</span><span><b>TikTok</b><small>Видео</small></span><span class="external">↗</span></a>
-          <a class="platform" href="https://x.com/juliawolfnyc" target="_blank" rel="noreferrer"><span class="platform-mark">𝕏</span><span><b>X</b><small>Обновления</small></span><span class="external">↗</span></a>
-          <a class="platform" href="https://discord.com/invite/juliawolfspack" target="_blank" rel="noreferrer"><span class="platform-mark">⌘</span><span><b>Discord</b><small>Сообщество</small></span><span class="external">↗</span></a>
-          <a class="platform platform-wide" href="https://girlsinpurgatory.com" target="_blank" rel="noreferrer"><span class="platform-mark">✳</span><span><b>Официальный сайт</b><small>Мерч, тур и новости</small></span><span class="external">↗</span></a>
-        </div>
-        <div class="player-wrap">
-          <div class="player-heading"><h3>Слушать в Spotify</h3><a href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noreferrer">Открыть профиль ↗</a></div>
-          <iframe class="spotify-player" title="Плеер Spotify — Julia Wolf" src="https://open.spotify.com/embed/artist/5yvGiZLSWJTPBlZpVbPnEZ?utm_source=generator" width="100%" height="352" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-          <p class="player-note">Воспроизведение и доступность зависят от Spotify, аккаунта и региона.</p>
+      <section class="listen-section section-wrap" id="listen" aria-labelledby="listen-title">
+        <div class="listen-card">
+          <div class="listen-intro">
+            <p class="kicker">Только официальные страницы</p>
+            <h2 id="listen-title">Слушать<br>и следить</h2>
+            <p>Музыка, клипы, новости и сообщество Julia Wolf — без лишних ссылок.</p>
+            <div class="platform-grid">
+              <a class="platform platform-featured" href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noreferrer"><span class="platform-mark">◉</span><span><b>Spotify</b><small>Музыка</small></span><span class="external">↗</span></a>
+              <a class="platform" href="https://music.apple.com/us/artist/julia-wolf/1482698876" target="_blank" rel="noreferrer"><span class="platform-mark apple-mark">♫</span><span><b>Apple Music</b><small>Музыка и клипы</small></span><span class="external">↗</span></a>
+              <a class="platform" href="https://www.youtube.com/channel/UCO5E5lH8cR9v2ya0BpdoAwA" target="_blank" rel="noreferrer"><span class="platform-mark youtube-mark">▶</span><span><b>YouTube</b><small>Клипы и видео</small></span><span class="external">↗</span></a>
+              <a class="platform" href="https://soundcloud.com/juliawolfnyc" target="_blank" rel="noreferrer"><span class="platform-mark sound-mark">☁</span><span><b>SoundCloud</b><small>Музыка</small></span><span class="external">↗</span></a>
+              <a class="platform" href="https://www.instagram.com/juliawolfnyc/" target="_blank" rel="noreferrer"><span class="platform-mark">◎</span><span><b>Instagram</b><small>Новости и фото</small></span><span class="external">↗</span></a>
+              <a class="platform" href="https://www.tiktok.com/@juliawolfnyc" target="_blank" rel="noreferrer"><span class="platform-mark">♪</span><span><b>TikTok</b><small>Видео</small></span><span class="external">↗</span></a>
+              <a class="platform" href="https://x.com/juliawolfnyc" target="_blank" rel="noreferrer"><span class="platform-mark">𝕏</span><span><b>X</b><small>Обновления</small></span><span class="external">↗</span></a>
+              <a class="platform" href="https://discord.com/invite/juliawolfspack" target="_blank" rel="noreferrer"><span class="platform-mark">⌘</span><span><b>Discord</b><small>Сообщество</small></span><span class="external">↗</span></a>
+              <a class="platform platform-wide" href="https://girlsinpurgatory.com" target="_blank" rel="noreferrer"><span class="platform-mark">✳</span><span><b>Официальный сайт</b><small>Мерч, тур и новости</small></span><span class="external">↗</span></a>
+            </div>
+          </div>
+          <div class="player-wrap">
+            <div class="player-heading">
+              <h3>Плеер Julia Wolf</h3>
+              <a href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noreferrer">Открыть в Spotify ↗</a>
+            </div>
+            <iframe class="spotify-player" title="Плеер Spotify — Julia Wolf" src="https://open.spotify.com/embed/artist/5yvGiZLSWJTPBlZpVbPnEZ?utm_source=generator" width="100%" height="352" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            <p class="player-note">Воспроизведение и доступность зависят от Spotify, аккаунта и региона.</p>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="footer">
-      <a class="wordmark" href="#top">JW<span>✳</span></a>
-      <p>Фан-сайт · не связан с артистом или лейблом.<br>Все права на музыку и изображения принадлежат их владельцам.</p>
+      <a class="wordmark" href="#top" aria-label="Julia Wolf — наверх">Julia Wolf<span>✳</span></a>
+      <p>Фан-сайт · не связан с артистом или лейблом. Все права на музыку и изображения принадлежат их владельцам.</p>
       <a href="https://girlsinpurgatory.com" target="_blank" rel="noreferrer">Официальный сайт Julia Wolf ↗</a>
     </footer>
   </body>
