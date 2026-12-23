@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -86,4 +86,28 @@ test('builds Spotify album embeds only from a valid official album ID', () => {
 test('builds Spotify embeds only from a valid official track ID', () => {
   assert.equal(spotifyEmbedUrl('2Ui2JtVjnbHZuExldryCOA'), 'https://open.spotify.com/embed/track/2Ui2JtVjnbHZuExldryCOA?utm_source=generator');
   assert.equal(spotifyEmbedUrl('javascript:alert(1)'), '');
+});
+
+test('maps additional official Spotify albums and YouTube fallbacks by normalized title', () => {
+  assert.equal(spotifyAlbumIdForTitle('Deep End - Single'), '7szpMHMU4ZOz5bkttY9spE');
+  assert.equal(spotifyAlbumIdForTitle('Hydra - Single'), '35Q1l3VWkjiFnxXfxJrxNk');
+  assert.equal(spotifyAlbumIdForTitle('Wolf - EP'), '5xLJGKDVb5UZkNMSSyAEqb');
+  assert.equal(spotifyAlbumIdForTitle('Girls In Purgatory (Full Moon Edition)'), '08hQYW3XbwAhtHO0lA69Ia');
+  assert.equal(youtubeVideoIdForTitle('Ghost - Single'), 'baFePA3Nhq8');
+  assert.equal(youtubeVideoIdForTitle('Hydra (Stripped) - Single'), 'vtFg7M-n7IE');
+  assert.equal(youtubeVideoIdForTitle('Unknown - Single'), '');
+});
+
+test('builds YouTube embeds only from a valid video ID', () => {
+  assert.equal(youtubeEmbedUrl('baFePA3Nhq8'), 'https://www.youtube.com/embed/baFePA3Nhq8?autoplay=1&rel=0');
+  assert.equal(youtubeEmbedUrl('bad'), '');
+  assert.equal(youtubeEmbedUrl('javascript:'), '');
+});
+
+test('normalizeReleases attaches a YouTube fallback when no Spotify album exists', () => {
+  const releases = normalizeReleases([
+    { wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'Ghost - Single', releaseDate: '2024-01-01', collectionViewUrl: 'https://music.apple.com/ghost' },
+  ]);
+  assert.equal(releases[0].spotifyAlbumId, '');
+  assert.equal(releases[0].youtubeVideoId, 'baFePA3Nhq8');
 });

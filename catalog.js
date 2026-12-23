@@ -18,6 +18,45 @@
     'dread': '233secapP2hwkOG4P1IpFr',
     'i feel everything': '18F60nsdKBUr0twtBqWK3o',
     'wishbone (disfiguring the goddess remix)': '7d7Ofl1igwsmkG2vEeJpS1',
+    'deep end': '7szpMHMU4ZOz5bkttY9spE',
+    'with me': '3Ftu3XGiFI03GVosY29p4y',
+    '2muchpressure': '4bSBCoiEBbuZjwmopMVXXw',
+    'wings': '1NVVPoNfsizsJWIf0pE4SC',
+    'burning house': '1Rwm1wWUSpqAckV27uzZga',
+    'loser': '7jBMjMzRHGQHh3YJnk4x7c',
+    "jennifer's body": '1mOHFGk4ujYJT06VRxWfvL',
+    'the year (demo)': '79vRBDmoFiL9yrJVZyNsBn',
+    'life is a storm': '50OJ6HGM9CkInMHGHpuWtX',
+    'get off my': '1rPEkDLACqWW5x32oMxW2w',
+    'virginity': '1lwdPLkHsBj6E0I3gDc4M6',
+    'hot killer': '7kU3qNDjfwUzEZ0gDA5vqs',
+    'r.i.p. to the club': '4Gvuo7jc2LcXCJFlH5Oqb3',
+    'girls in purgatory (full moon edition)': '08hQYW3XbwAhtHO0lA69Ia',
+    'girls in purgatory': '4tYt0x29RobSYgYzvgXdTC',
+    'in my way': '7yzDaKrhtMh0FYZ1k9U8fE',
+    'hydra': '35Q1l3VWkjiFnxXfxJrxNk',
+    'gotham': '5m7jYZoM6VVhFPRGufdbDA',
+    'wolf': '5xLJGKDVb5UZkNMSSyAEqb',
+    'julia': '0gKctSGTWnQPmKmLiu6QpB',
+  };
+  const YOUTUBE_VIDEOS = {
+    'gothic babe tendencies (new moon)': 'DO105oixc9k',
+    'falling in love': 'A8IpC1PTK6g',
+    'resting b*tch face: part 2': 'd8TeAVnQfxA',
+    'in my way (stripped)': 'UrCIsMpWdIs',
+    'hydra (stripped)': 'vtFg7M-n7IE',
+    'villain': 'PnC1m9oz2tk',
+    'high waist jeans': '8tQOBdHDYd4',
+    'hoops': '0n7_aw1-hfI',
+    'styrofoam cup': 'LUMZdSaBGlQ',
+    'play it safe (stripped)': '0W9wRDKGGhE',
+    'play dead': 'A95pFHzwPjI',
+    'pillow': 'bSRRxocgKDo',
+    'ghost': 'baFePA3Nhq8',
+    'play it safe': 'E81_yTMdZQ8',
+    'immortale': '8QHssTsZ-J8',
+    'chlorine': 'A9xLYpXkqII',
+    'captions': '7EYDPW3nVnc',
   };
   const normTitle = (value) => String(value).toLocaleLowerCase('ru')
     .replace(/[\[\]]/g, (c) => (c === '[' ? '(' : ')'))
@@ -30,6 +69,12 @@
     return /^[A-Za-z0-9]{22}$/.test(id || '') ? `https://open.spotify.com/embed/track/${id}?utm_source=generator` : '';
   }
 
+  function youtubeEmbedUrl(id) {
+    return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0` : '';
+  }
+  function youtubeVideoIdForTitle(title) {
+    return YOUTUBE_VIDEOS[normTitle(title || '')] || '';
+  }
   function spotifyAlbumIdForTitle(title) {
     return SPOTIFY_ALBUMS[normTitle(title || '')] || '';
   }
@@ -45,6 +90,7 @@
         artwork: typeof item.artworkUrl100 === 'string' && /^https:\/\/is\d+-ssl\.mzstatic\.com\//i.test(item.artworkUrl100) ? item.artworkUrl100 : '',
         url: item.collectionViewUrl,
         spotifyAlbumId: spotifyAlbumIdForTitle(item.collectionName),
+        youtubeVideoId: youtubeVideoIdForTitle(item.collectionName),
         tracks: (Array.isArray(item.tracks) ? item.tracks : []).filter((track) => track && typeof track.title === 'string' && typeof track.artist === 'string' && /^https:\/\/music\.apple\.com\//i.test(track.url) && Number.isInteger(track.trackNumber) && track.trackNumber > 0).map((track) => ({
           title: track.title,
           artist: track.artist,
@@ -57,6 +103,6 @@
       .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle };
-  if (root) root.JuliaWolfCatalog = { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle };
+  if (root) root.JuliaWolfCatalog = { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle };
 })(typeof globalThis === 'undefined' ? this : globalThis);
