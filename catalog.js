@@ -58,51 +58,141 @@
     'chlorine': 'A9xLYpXkqII',
     'captions': '7EYDPW3nVnc',
   };
-  const normTitle = (value) => String(value).toLocaleLowerCase('ru')
+  const SPOTIFY_TRACKS = {
+    'in my room': '2Ui2JtVjnbHZuExldryCOA',
+    'dog house': '47Sa7pC00F7D5Z0i7HC5la',
+    'lamb (feat. kellin quinn)': '4KcJQSNtKzqi42wAdhlIml',
+    'iris': '5NnHfx430GU4gpG7Q285hZ',
+    'wishbone': '6shsZ1o6lpvx09jHUxXuiU',
+    'with me (crankdat remix)': '0CNeSfSqaXGDkTKOG8soRk',
+    'last summer': '1jn9WfwLmjCH34BCrUFJj8',
+    'with me': '2LwVs4VcKzTgeqM0QaXDvh',
+    'in my room (acoustic)': '5wht91j4wnPotO8iClHkI3',
+    "jennifer's body": '7Cs6hyQ9Ecyjejra0PTJnl',
+  };
+
+  const collapse = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+  const normTitle = (value) => collapse(value).toLocaleLowerCase('ru')
     .replace(/[\[\]]/g, (c) => (c === '[' ? '(' : ')'))
-    .replace(/\s*-\s*(single|ep)$/, '')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/\s*-\s*(single|ep)$/, '');
+
+  function isAllowedUrl(value, hostPattern, pathPattern) {
+    if (typeof value !== 'string') return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && hostPattern.test(url.hostname) && pathPattern.test(url.pathname);
+    } catch {
+      return false;
+    }
+  }
+  const isAppleUrl = (value) => isAllowedUrl(value, /^music\.apple\.com$/i, /^\/.+/);
+  const isArtworkUrl = (value) => isAllowedUrl(value, /^is\d+-ssl\.mzstatic\.com$/i, /^\/.+/);
+  const isPreviewUrl = (value) => isAllowedUrl(value, /^audio-ssl\.itunes\.apple\.com$/i, /^\/.+/);
+  const isSpotifyId = (value) => /^[A-Za-z0-9]{22}$/.test(value || '');
+  const isYouTubeId = (value) => /^[A-Za-z0-9_-]{11}$/.test(value || '');
+
   function spotifyAlbumEmbedUrl(id) {
-    return /^[A-Za-z0-9]{22}$/.test(id || '') ? `https://open.spotify.com/embed/album/${id}?utm_source=generator` : '';
+    return isSpotifyId(id) ? `https://open.spotify.com/embed/album/${id}?utm_source=generator` : '';
   }
   function spotifyEmbedUrl(id) {
-    return /^[A-Za-z0-9]{22}$/.test(id || '') ? `https://open.spotify.com/embed/track/${id}?utm_source=generator` : '';
+    return isSpotifyId(id) ? `https://open.spotify.com/embed/track/${id}?utm_source=generator` : '';
   }
-
   function youtubeEmbedUrl(id) {
-    return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0` : '';
+    return isYouTubeId(id) ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0` : '';
   }
   function youtubeVideoIdForTitle(title) {
-    return YOUTUBE_VIDEOS[normTitle(title || '')] || '';
+    return YOUTUBE_VIDEOS[normTitle(title)] || '';
   }
   function spotifyAlbumIdForTitle(title) {
-    return SPOTIFY_ALBUMS[normTitle(title || '')] || '';
+    return SPOTIFY_ALBUMS[normTitle(title)] || '';
   }
+  function spotifyTrackIdForTitle(title) {
+    return isSpotifyId(SPOTIFY_TRACKS[collapse(title).toLocaleLowerCase('ru')]) ? SPOTIFY_TRACKS[collapse(title).toLocaleLowerCase('ru')] : '';
+  }
+
+  function displayTitle(title) {
+    return collapse(String(title || '').replace(/\s*-\s*(single|ep)$/i, '').replace(/[\[\]]/g, (c) => (c === '[' ? '(' : ')')));
+  }
+  function releaseKind(title) {
+    const value = String(title || '');
+    if (/\s-\s*ep$/i.test(value)) return 'ep';
+    if (/\s-\s*single$/i.test(value)) return 'single';
+    return 'album';
+  }
+  function formatReleaseCount(count) {
+    const n = Math.max(0, Number(count) || 0);
+    const mod100 = n % 100;
+    const mod10 = n % 10;
+    let word = 'релизов';
+    if (mod100 < 11 || mod100 > 14) {
+      if (mod10 === 1) word = 'релиз';
+      else if (mod10 >= 2 && mod10 <= 4) word = 'релиза';
+    }
+    return `${n} ${word}`;
+  }
+
   function normalizeReleases(records) {
-    return (Array.isArray(records) ? records : [])
+    const mapped = (Array.isArray(records) ? records : [])
       .filter((item) => item && item.wrapperType === 'collection')
       .filter((item) => typeof item.artistName === 'string' && /\bjulia\s+wolf\b/i.test(item.artistName))
-      .filter((item) => typeof item.collectionName === 'string' && typeof item.collectionViewUrl === 'string' && /^https:\/\/music\.apple\.com\//i.test(item.collectionViewUrl))
+      .filter((item) => typeof item.collectionName === 'string' && item.collectionName.trim() && typeof item.collectionViewUrl === 'string')
       .map((item) => ({
-        title: item.collectionName,
-        artist: item.artistName,
-        date: item.releaseDate && Number.isFinite(Date.parse(item.releaseDate)) ? item.releaseDate : '',
-        artwork: typeof item.artworkUrl100 === 'string' && /^https:\/\/is\d+-ssl\.mzstatic\.com\//i.test(item.artworkUrl100) ? item.artworkUrl100 : '',
+        title: item.collectionName.trim(),
+        artist: item.artistName.trim(),
+        date: typeof item.releaseDate === 'string' && Number.isFinite(Date.parse(item.releaseDate)) ? item.releaseDate : '',
+        artwork: isArtworkUrl(item.artworkUrl100) ? item.artworkUrl100 : '',
         url: item.collectionViewUrl,
         spotifyAlbumId: spotifyAlbumIdForTitle(item.collectionName),
         youtubeVideoId: youtubeVideoIdForTitle(item.collectionName),
-        tracks: (Array.isArray(item.tracks) ? item.tracks : []).filter((track) => track && typeof track.title === 'string' && typeof track.artist === 'string' && /^https:\/\/music\.apple\.com\//i.test(track.url) && Number.isInteger(track.trackNumber) && track.trackNumber > 0).map((track) => ({
-          title: track.title,
-          artist: track.artist,
-          url: track.url,
-          previewUrl: /^https:\/\/audio-ssl\.itunes\.apple\.com\//i.test(track.previewUrl || '') ? track.previewUrl : '',
-          trackNumber: track.trackNumber,
-          spotifyId: /^[A-Za-z0-9]{22}$/.test(track.spotifyId || '') ? track.spotifyId : '',
-        })).sort((a, b) => a.trackNumber - b.trackNumber),
+        tracks: (Array.isArray(item.tracks) ? item.tracks : [])
+          .filter((track) => track && typeof track.title === 'string' && track.title.trim() && typeof track.artist === 'string' && Number.isInteger(track.trackNumber) && track.trackNumber > 0)
+          .map((track) => {
+            const title = track.title.trim();
+            const mappedTrackId = spotifyTrackIdForTitle(title);
+            return {
+              title,
+              artist: track.artist.trim(),
+              url: track.url,
+              previewUrl: isPreviewUrl(track.previewUrl) ? track.previewUrl : '',
+              trackNumber: track.trackNumber,
+              spotifyId: isSpotifyId(track.spotifyId) ? track.spotifyId : mappedTrackId,
+            };
+          })
+          .filter((track) => isAppleUrl(track.url))
+          .sort((a, b) => a.trackNumber - b.trackNumber),
+        _explicit: String(item.collectionExplicitness || '').toLowerCase() === 'explicit',
       }))
+      .filter((release) => isAppleUrl(release.url));
+
+    // Apple lists explicit and cleaned editions separately; keep one edition.
+    const unique = new Map();
+    for (const release of mapped) {
+      const key = `${release.title.toLocaleLowerCase('ru')}\u0000${release.artist.toLocaleLowerCase('ru')}`;
+      const current = unique.get(key);
+      if (!current) { unique.set(key, release); continue; }
+      const releaseTime = Date.parse(release.date) || 0;
+      const currentTime = Date.parse(current.date) || 0;
+      if (release._explicit !== current._explicit) {
+        if (release._explicit) unique.set(key, release);
+      } else if (releaseTime && (!currentTime || releaseTime < currentTime)) {
+        unique.set(key, release);
+      }
+    }
+
+    return Array.from(unique.values())
+      .map((release) => {
+        const copy = { ...release };
+        delete copy._explicit;
+        return copy;
+      })
       .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle };
-  if (root) root.JuliaWolfCatalog = { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle };
+  const api = {
+    normalizeReleases, displayTitle, releaseKind, formatReleaseCount,
+    spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle,
+    youtubeEmbedUrl, youtubeVideoIdForTitle,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.JuliaWolfCatalog = api;
 })(typeof globalThis === 'undefined' ? this : globalThis);

@@ -1,26 +1,45 @@
 # Julia Wolf — Music
 
-Static fan-made directory of Julia Wolf's releases and official links. No dependencies or build step.
+Fan-made static directory of Julia Wolf's releases and official platform links. No backend, no runtime dependencies, no build step.
 
-## Run
+## Local preview
 
-For local development, serve this folder with any static HTTP server. The page loads the published `releases.json` snapshot first and falls back to Apple's public iTunes Lookup endpoint; use **Обновить** to retry. The latest successful catalog and saved releases stay in local browser storage. Press `/` to focus search.
+Serve the repository root with any static HTTP server, for example `python -m http.server 8765`, then open `http://localhost:8765/`. The page reads the published, deduplicated `releases.json` snapshot first and falls back to Apple's public iTunes Lookup endpoint when the snapshot is missing or empty. Use **«Обновить»** to re-fetch the catalog; the latest successful catalog and saved releases live in browser storage. Press `/` to focus search and `Esc` to clear it or close an open player.
 
-## Public site and app install
+The site is self-hosted: Onest variable font files (SIL OFL 1.1, see `fonts/OFL.txt`) and all icons are local. Only official embed iframes (Spotify, YouTube) and Apple artwork are requested from third parties, and those load on demand.
 
-GitHub Pages deploys on every push to `main`. GitHub Actions refreshes the official catalog every six hours (UTC) and deploys the updated snapshot. The workflow also supports a manual run from the repository's Actions tab. If Apple is unavailable or returns invalid/empty data, the last good snapshot remains intact.
+## Public site and installable app
 
-Install the site as an app from the browser menu: on Android Chrome choose **⋮ → Add to Home screen**; on Windows Chrome or Edge use the install icon in the address bar or the browser menu's **Install this site as an app**. Opening the installed app checks for a new version. Browser background updates while the app is fully closed are not guaranteed.
+GitHub Pages deploys on every push to `main`. A scheduled GitHub Actions workflow refreshes the catalog every six hours (UTC) and redeploys the updated snapshot; it can also be run manually from the Actions tab. If Apple is unavailable or returns invalid/empty data, the updater exits non-zero and the last good snapshot stays in the repository. Both workflows upload only the public site files (`_site`), not tests, scripts or docs.
 
-The site is a Progressive Web App (PWA), not a separate Android APK. The desktop shortcut is `Julia Wolf.url`; keep `Julia Wolf.ico` beside it when copying the shortcut.
+Install the site as an app from the browser menu: on Android Chrome choose **«Установить приложение» / Add to Home screen**; on desktop Chrome or Edge use the install icon in the address bar. Opening the installed app checks for an updated service worker. Background updates while the app is fully closed are not guaranteed. This is a PWA, not an Android APK. The desktop shortcut is `Julia Wolf.url`; keep `Julia Wolf.ico` beside it when copying.
 
-Clicking a release cover or title plays full tracks directly on the site without leaving the page. Mapped releases open an inline Spotify album player (login may be requested by Spotify for full playback); releases without a mapped official Spotify album fall back to an embedded YouTube player from Julia Wolf's official channel. Releases with neither still open their Apple Music track list with on-site previews. All players load only when opened, so the page does not create many heavy iframes at once.
+Each release links to Apple Music. Clicking a playable cover or title opens an inline player on the page: a mapped release opens Spotify's album embed (Spotify may ask for a login for full playback), otherwise it opens the official YouTube video embed, and releases mapped to neither still expose their Apple Music track list with previews. The player bar always includes a direct link to open the media on the original service. Players and embeds are created only when requested.
+
+## Catalog behavior
+
+- `scripts/update_catalog.py` validates Apple's album and song lookups, keeps Julia Wolf releases and safe Apple URLs, attaches track previews and Spotify track IDs, drops cleaned duplicate editions in favor of explicit/original releases, and writes `releases.json` atomically.
+- `catalog.js` normalizes and deduplicates data in the browser too, validates every URL with the `URL` parser, maps official Spotify album/track and YouTube IDs, and formats titles, release kinds (single / EP / album) and Russian release counts.
+- Filter by album/EP, singles or favorites; search matches titles, artists and track names. Favorites and the last catalog snapshot persist in `localStorage` when available.
+
+## Tests
+
+```sh
+node --test tests/*.test.cjs
+python -m unittest discover -s tests -p 'test_*.py'
+node --check app.js
+node --check catalog.js
+node --check site-state.js
+node --check pwa.js
+node --check sw.js
+python scripts/generate_icons.py
+```
 
 ## Official sources verified
 
 - Spotify artist profile: https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ
 - Apple Music artist profile: https://music.apple.com/us/artist/julia-wolf/1482698876
-- Official site/store: https://girlsinpurgatory.com
+- Official site/store and tour: https://girlsinpurgatory.com / https://girlsinpurgatory.com/pages/tour
 - Artist smartlink (Spotify, Instagram, TikTok, X, YouTube, SoundCloud, Discord): https://juliawolf.ffm.to/spotify.OWE
 
-The release list reflects Apple's catalog and may differ by country or omit releases that have not been delivered to Apple Music. Links to the other services point to artist-maintained profiles; availability and catalog details are controlled by each service.
+The release list reflects Apple's catalog and may differ by country or omit releases not delivered to Apple Music. Other platform links point to artist-maintained profiles; availability and catalog details are controlled by each service. This is an unofficial fan site and is not affiliated with the artist or label.

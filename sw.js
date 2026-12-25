@@ -1,5 +1,5 @@
-const CACHE = 'julia-wolf-shell-v6';
-const SHELL = ['./', './index.html', './styles.css', './catalog.js', './site-state.js', './app.js', './pwa.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'julia-wolf-shell-v7';
+const SHELL = ['./', './index.html', './styles.css', './catalog.js', './site-state.js', './app.js', './pwa.js', './manifest.webmanifest', './fonts/onest-cyrillic.woff2', './fonts/onest-latin.woff2', './icons/icon.svg', './icons/icon.ico', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

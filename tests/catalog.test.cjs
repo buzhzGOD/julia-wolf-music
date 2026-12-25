@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -110,4 +110,47 @@ test('normalizeReleases attaches a YouTube fallback when no Spotify album exists
   ]);
   assert.equal(releases[0].spotifyAlbumId, '');
   assert.equal(releases[0].youtubeVideoId, 'baFePA3Nhq8');
+});
+
+test('formats display titles, release kinds and Russian release counts', () => {
+  assert.equal(displayTitle('WITH ME [Crankdat Remix] - Single'), 'WITH ME (Crankdat Remix)');
+  assert.equal(displayTitle('Wolf - EP'), 'Wolf');
+  assert.equal(displayTitle('Girls In Purgatory'), 'Girls In Purgatory');
+  assert.equal(releaseKind('Deep End - Single'), 'single');
+  assert.equal(releaseKind('Wolf - EP'), 'ep');
+  assert.equal(releaseKind('Girls In Purgatory'), 'album');
+  assert.equal(formatReleaseCount(0), '0 релизов');
+  assert.equal(formatReleaseCount(1), '1 релиз');
+  assert.equal(formatReleaseCount(2), '2 релиза');
+  assert.equal(formatReleaseCount(5), '5 релизов');
+  assert.equal(formatReleaseCount(11), '11 релизов');
+  assert.equal(formatReleaseCount(21), '21 релиз');
+  assert.equal(formatReleaseCount(53), '53 релиза');
+});
+
+test('maps top track titles to official Spotify track IDs at runtime', () => {
+  assert.equal(spotifyTrackIdForTitle('DOG HOUSE'), '47Sa7pC00F7D5Z0i7HC5la');
+  assert.equal(spotifyTrackIdForTitle('WITH ME (Crankdat Remix)'), '0CNeSfSqaXGDkTKOG8soRk');
+  assert.equal(spotifyTrackIdForTitle('In My Room (Acoustic)'), '5wht91j4wnPotO8iClHkI3');
+  assert.equal(spotifyTrackIdForTitle('In My Room VIP'), '');
+  assert.equal(spotifyTrackIdForTitle('Unknown Song'), '');
+  const releases = normalizeReleases([{
+    wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'In My Room - Single', collectionViewUrl: 'https://music.apple.com/in-my-room',
+    tracks: [{ title: 'IN MY ROOM', artist: 'Julia Wolf', url: 'https://music.apple.com/track', previewUrl: '', trackNumber: 1 }],
+  }]);
+  assert.equal(releases[0].tracks[0].spotifyId, '2Ui2JtVjnbHZuExldryCOA');
+});
+
+test('dedupes cleaned re-releases, preferring explicit and then the earliest date', () => {
+  const base = { wrapperType: 'collection', artistName: 'Drake, Julia Wolf & Yeat', collectionName: 'DOG HOUSE - Single' };
+  const releases = normalizeReleases([
+    { ...base, releaseDate: '2025-09-10', collectionExplicitness: 'cleaned', collectionViewUrl: 'https://music.apple.com/cleaned' },
+    { ...base, releaseDate: '2025-09-09', collectionExplicitness: 'explicit', collectionViewUrl: 'https://music.apple.com/explicit' },
+    { wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'Old Song - Single', releaseDate: '2024-02-01', collectionExplicitness: 'cleaned', collectionViewUrl: 'https://music.apple.com/late' },
+    { wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'Old Song - Single', releaseDate: '2024-01-01', collectionExplicitness: 'cleaned', collectionViewUrl: 'https://music.apple.com/early' },
+    { wrapperType: 'collection', artistName: 'Julia Wolf & Badger', collectionName: 'In My Room - Single', releaseDate: '2025-06-01', collectionViewUrl: 'https://music.apple.com/collab' },
+    { wrapperType: 'collection', artistName: 'Julia Wolf', collectionName: 'In My Room - Single', releaseDate: '2024-06-01', collectionViewUrl: 'https://music.apple.com/solo' },
+  ]);
+  assert.deepEqual(releases.map(({ url }) => url), ['https://music.apple.com/explicit', 'https://music.apple.com/collab', 'https://music.apple.com/solo', 'https://music.apple.com/early']);
+  assert.equal('_explicit' in releases[0], false);
 });

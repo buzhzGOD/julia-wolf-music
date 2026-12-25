@@ -28,13 +28,22 @@ jobs:
           python -m unittest discover -s tests -p 'test_*.py'
           node --test tests/*.test.cjs
           node --check app.js
+          node --check catalog.js
+          node --check site-state.js
           node --check pwa.js
           node --check sw.js
           python scripts/generate_icons.py
+      - name: Refresh catalog snapshot (best effort)
+        run: python scripts/update_catalog.py || echo "::warning::Catalog refresh failed; deploying the committed snapshot."
+      - name: Stage only public site files
+        run: |
+          mkdir -p _site
+          cp index.html styles.css app.js catalog.js site-state.js pwa.js sw.js releases.json manifest.webmanifest robots.txt sitemap.xml 404.html _site/
+          cp -R fonts icons _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
           name: github-pages-${{ github.run_attempt }}
 
   deploy:

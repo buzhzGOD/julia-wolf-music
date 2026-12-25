@@ -49,7 +49,7 @@ def png(size):
     # Compact W mark, in the lower counter of the J.
     for (x1, y1), (x2, y2) in zip([(211, 348), (232, 390), (256, 360), (280, 390)], [(232, 390), (256, 360), (280, 390), (301, 348)]):
         line(x1 * scale, y1 * scale, x2 * scale, y2 * scale, 13 * scale, WHITE)
-    circle(385 * scale, 126 * scale, 23 * scale, 46 * scale, LIME)
+    circle(372 * scale, 140 * scale, 23 * scale, 46 * scale, LIME)
 
     rows = b"".join(b"\0" + pixels[y * size * 4:(y + 1) * size * 4] for y in range(size))
 
@@ -60,8 +60,8 @@ def png(size):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", size, size, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
 
 
-for dimension in (192, 512):
-    (ROOT / "icons" / f"icon-{dimension}.png").write_bytes(png(dimension))
+for dimension, filename in ((180, "apple-touch-icon.png"), (192, "icon-192.png"), (512, "icon-512.png")):
+    (ROOT / "icons" / filename).write_bytes(png(dimension))
 
 image = png(256)
 header = struct.pack("<HHH", 0, 1, 1)

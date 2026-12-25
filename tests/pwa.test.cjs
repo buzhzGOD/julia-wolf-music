@@ -10,7 +10,9 @@ test('PWA manifest declares standalone app and required PNG icons', () => {
   assert.equal(manifest.name, 'Julia Wolf — музыка и релизы');
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, './');
-  assert.deepEqual(manifest.icons.map((icon) => icon.sizes), ['192x192', '512x512']);
+  assert.deepEqual(manifest.icons.map((icon) => icon.sizes), ['192x192', '192x192', '512x512', '512x512']);
+  assert.deepEqual(manifest.icons.map((icon) => icon.purpose), ['any', 'maskable', 'any', 'maskable']);
+  assert.ok(manifest.categories.includes('music'));
   for (const icon of manifest.icons) {
     const bytes = fs.readFileSync(path.join(root, icon.src));
     assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a');
@@ -20,6 +22,18 @@ test('PWA manifest declares standalone app and required PNG icons', () => {
   assert.equal(desktopIcon.readUInt16LE(0), 0);
   assert.equal(desktopIcon.readUInt16LE(2), 1);
   assert.equal(desktopIcon.readUInt16LE(4), 1);
+  for (const [file, width, height] of [['icons/apple-touch-icon.png', 180, 180], ['icons/og-image.png', 1200, 630]]) {
+    const image = fs.readFileSync(path.join(root, file));
+    assert.equal(image.toString('hex', 0, 8), '89504e470d0a1a0a');
+    assert.equal(image.readUInt32BE(16), width);
+    assert.equal(image.readUInt32BE(20), height);
+  }
+  for (const file of ['fonts/onest-cyrillic.woff2', 'fonts/onest-latin.woff2', 'fonts/OFL.txt', 'robots.txt', 'sitemap.xml', '404.html']) {
+    assert.ok(fs.statSync(path.join(root, file)).size > 0, `${file} should exist`);
+  }
+  const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  assert.match(styles, /fonts\/onest-cyrillic\.woff2/);
+  assert.doesNotMatch(styles, /fonts\.googleapis\.com/);
 });
 
 test('site links manifest and registers a scoped service worker', () => {
@@ -35,6 +49,7 @@ test('service worker refreshes cached app files from network and falls back offl
   assert.match(worker, /fetch\(event\.request\)/);
   assert.match(worker, /caches\.match\(event\.request\)/);
   assert.match(worker, /self\.skipWaiting\(\)/);
+  assert.match(worker, /font/);
   assert.match(pwa, /window\.location\.reload\(\)/);
 });
 

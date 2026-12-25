@@ -14,14 +14,14 @@ SONGS_URL = "https://itunes.apple.com/lookup?id=1482698876&entity=song&limit=200
 OUTPUT = Path(__file__).resolve().parents[1] / "releases.json"
 SPOTIFY_TOP_TRACKS = {
     "in my room": "2Ui2JtVjnbHZuExldryCOA",
-    "dog house (feat. julia wolf & yeat)": "47Sa7pC00F7D5Z0i7HC5la",
+    "dog house": "47Sa7pC00F7D5Z0i7HC5la",
     "lamb (feat. kellin quinn)": "4KcJQSNtKzqi42wAdhlIml",
     "iris": "5NnHfx430GU4gpG7Q285hZ",
     "wishbone": "6shsZ1o6lpvx09jHUxXuiU",
-    "with me - crankdat remix": "0CNeSfSqaXGDkTKOG8soRk",
+    "with me (crankdat remix)": "0CNeSfSqaXGDkTKOG8soRk",
     "last summer": "1jn9WfwLmjCH34BCrUFJj8",
     "with me": "2LwVs4VcKzTgeqM0QaXDvh",
-    "in my room - acoustic": "5wht91j4wnPotO8iClHkI3",
+    "in my room (acoustic)": "5wht91j4wnPotO8iClHkI3",
     "jennifer's body": "7Cs6hyQ9Ecyjejra0PTJnl",
 }
 
@@ -89,13 +89,24 @@ def fetch_catalog(opener=urlopen):
         collection_id = item.get("collectionId")
         release_tracks = tracks_by_collection.get(collection_id, []) if isinstance(collection_id, int) else []
         release_tracks.sort(key=lambda track: track["trackNumber"] or 9999)
-        releases.append({"title": title, "artist": artist, "date": date, "artwork": artwork, "url": url, "tracks": release_tracks, "_sort": sort_date})
+        explicit = str(item.get("collectionExplicitness", "")).strip().lower() == "explicit"
+        releases.append({"title": title, "artist": artist, "date": date, "artwork": artwork, "url": url, "tracks": release_tracks, "_sort": sort_date, "_explicit": explicit})
 
     if not releases:
         raise ValueError("Apple lookup returned no valid Julia Wolf releases")
+
+    # Apple sometimes lists the same release twice (explicit + cleaned). Keep the
+    # explicit/original edition; if neither is explicit, keep the earliest one.
+    unique = {}
+    for release in releases:
+        key = (" ".join(release["title"].casefold().split()), " ".join(release["artist"].casefold().split()))
+        current = unique.get(key)
+        if current is None or (release["_explicit"], -release["_sort"]) > (current["_explicit"], -current["_sort"]):
+            unique[key] = release
+    releases = list(unique.values())
     releases.sort(key=lambda release: release["_sort"], reverse=True)
     for release in releases:
-        del release["_sort"]
+        del release["_sort"], release["_explicit"]
     return releases
 
 

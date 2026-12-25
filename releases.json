@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T16:08:05.632167+00:00",
+  "updatedAt": "2026-12-25T16:24:59.875320+00:00",
   "releases": [
     {
       "title": "WITH ME (Crankdat Remix) - Single",
@@ -13,7 +13,8 @@
           "artist": "John Summit & Julia Wolf",
           "url": "https://music.apple.com/us/album/with-me-crankdat-remix/6827102978?i=6827103371&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ce/d4/7c/ced47c11-9fb8-8795-493f-d70da664582e/mzaf_9573627520420272494.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "0CNeSfSqaXGDkTKOG8soRk"
         }
       ]
     },
@@ -29,7 +30,8 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/lamb-feat-kellin-quinn/6803612866?i=6803612868&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/da/a1/57/daa157ce-55d5-10b9-6e19-273344e8bd3e/mzaf_9703691912818282648.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "4KcJQSNtKzqi42wAdhlIml"
         }
       ]
     },
@@ -77,7 +79,8 @@
           "artist": "John Summit & Julia Wolf",
           "url": "https://music.apple.com/us/album/with-me/1878538038?i=1878538039&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d2/0b/fe/d20bfe89-bab1-23ea-74a9-9b2d94d74f9a/mzaf_8942358455119142539.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "2LwVs4VcKzTgeqM0QaXDvh"
         }
       ]
     },
@@ -128,14 +131,16 @@
           "artist": "Julia Wolf & 2DUMB",
           "url": "https://music.apple.com/us/album/jennifers-body/1846439383?i=1846439628&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bb/e2/02/bbe20281-7dd9-e860-75c7-5b5fd553d65c/mzaf_2479289174673230217.plus.aac.p.m4a",
-          "trackNumber": 6
+          "trackNumber": 6,
+          "spotifyId": "7Cs6hyQ9Ecyjejra0PTJnl"
         },
         {
           "title": "IN MY ROOM",
           "artist": "Julia Wolf, 2DUMB & cr1tter",
           "url": "https://music.apple.com/us/album/in-my-room/1846439383?i=1846439782&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d1/a5/ec/d1a5ec95-e03e-3dc9-d53d-4121faa5efe6/mzaf_5810536391480700521.plus.aac.p.m4a",
-          "trackNumber": 7
+          "trackNumber": 7,
+          "spotifyId": "2Ui2JtVjnbHZuExldryCOA"
         }
       ]
     },
@@ -167,23 +172,8 @@
           "artist": "Drake, Julia Wolf & Yeat",
           "url": "https://music.apple.com/us/album/dog-house/1838368565?i=1838368566&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/88/cd/5988cde8-e79a-592a-6c90-949be592d7d9/mzaf_2692732057612609676.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "DOG HOUSE - Single",
-      "artist": "Drake, Julia Wolf & Yeat",
-      "date": "2025-09-09T07:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0d/a9/d0/0da9d0a1-5975-50a1-9119-c65905f1a9bb/25UM1IM36997.rgb.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/dog-house-single/1838368848?uo=4",
-      "tracks": [
-        {
-          "title": "DOG HOUSE",
-          "artist": "Drake, Julia Wolf & Yeat",
-          "url": "https://music.apple.com/us/album/dog-house/1838368848?i=1838368849&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ee/88/7e/ee887e52-a2db-4e9c-29aa-c0addbc88e26/mzaf_9636987973229938456.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "47Sa7pC00F7D5Z0i7HC5la"
         }
       ]
     },
@@ -200,29 +190,6 @@
           "url": "https://music.apple.com/us/album/in-my-room-vip/1834488367?i=1834488369&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e1/88/82/e18882e3-83e4-76a7-5a5e-7c55d6b3a97a/mzaf_14141931953430181233.plus.aac.p.m4a",
           "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "Burning House - Single",
-      "artist": "Julia Wolf",
-      "date": "2025-09-05T07:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/d7/67/98/d76798bf-442a-67f5-1825-c4492529af55/193436359436.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/burning-house-single/1836240490?uo=4",
-      "tracks": [
-        {
-          "title": "Burning House",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/burning-house/1836240490?i=1836240678&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fa/58/1a/fa581a05-1da2-c432-49bd-d1768c83d927/mzaf_2530212853139533161.plus.aac.p.m4a",
-          "trackNumber": 1
-        },
-        {
-          "title": "Burning House (i wanna kiss you)",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/burning-house-i-wanna-kiss-you/1836240490?i=1836240679&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/74/75/ac/7475ace9-46e8-8df7-76a8-9a5e6e5ef27c/mzaf_7764219689078840230.plus.aac.p.m4a",
-          "trackNumber": 2
         }
       ]
     },
@@ -287,14 +254,16 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/jennifers-body/1807407529?i=1807407905&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c3/c5/08/c3c50848-d1c6-7392-5254-3740bfe3c085/mzaf_83371259889530485.plus.aac.p.m4a",
-          "trackNumber": 8
+          "trackNumber": 8,
+          "spotifyId": "7Cs6hyQ9Ecyjejra0PTJnl"
         },
         {
           "title": "In My Room",
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/in-my-room/1807407529?i=1807407906&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c1/1c/00/c11c00a7-547f-890c-ed1e-d46c72f5dbcf/mzaf_7141636932522199176.plus.aac.p.m4a",
-          "trackNumber": 9
+          "trackNumber": 9,
+          "spotifyId": "2Ui2JtVjnbHZuExldryCOA"
         },
         {
           "title": "Sunshine State",
@@ -324,7 +293,8 @@
           "artist": "mgk & Julia Wolf",
           "url": "https://music.apple.com/us/album/iris/1814190594?i=1814190603&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c6/b3/e7/c6b3e7c0-4967-2cda-eed2-8496d7dbaf0b/mzaf_10436395520643350629.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "5NnHfx430GU4gpG7Q285hZ"
         }
       ]
     },
@@ -356,7 +326,8 @@
           "artist": "Julia Wolf & Badger",
           "url": "https://music.apple.com/us/album/in-my-room/1807584739?i=1807584803&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/3f/ee/863feef3-b568-3cc1-7810-6c020a2ac145/mzaf_18044877321782267307.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "2Ui2JtVjnbHZuExldryCOA"
         }
       ]
     },
@@ -372,7 +343,8 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/jennifers-body/1793837815?i=1793837832&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2d/ad/26/2dad2691-9345-e3e9-9683-d1bb90295115/mzaf_17588567251488640860.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "7Cs6hyQ9Ecyjejra0PTJnl"
         }
       ]
     },
@@ -388,7 +360,8 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/in-my-room-acoustic/1797831837?i=1797831846&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6d/80/92/6d809266-2206-53fe-9401-cc7a1e2b5e21/mzaf_5612647040827335302.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "5wht91j4wnPotO8iClHkI3"
         }
       ]
     },
@@ -412,7 +385,8 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/last-summer/1791850582?i=1791850593&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8b/da/04/8bda04ec-45ba-2882-02e7-2aa409519e05/mzaf_1334176461252733484.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "1jn9WfwLmjCH34BCrUFJj8"
         }
       ]
     },
@@ -444,7 +418,8 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/in-my-room/1789873895?i=1789874182&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a2/91/49/a291494e-5044-804e-c83d-6bc74d62f7d5/mzaf_1450876191646343228.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "2Ui2JtVjnbHZuExldryCOA"
         }
       ]
     },
@@ -562,7 +537,8 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/wishbone/1794432647?i=1794433079&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/97/8c/e3/978ce32d-f9bb-d3cd-8c67-d3b9f54c5bf8/mzaf_14414222301340409349.plus.aac.p.m4a",
-          "trackNumber": 1
+          "trackNumber": 1,
+          "spotifyId": "6shsZ1o6lpvx09jHUxXuiU"
         }
       ]
     },
@@ -610,22 +586,6 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/virginity/1638406350?i=1638406352&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/32/84/7d328491-70dc-6b63-7f78-922f43cf36a5/mzaf_1753650885758508334.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "Hot Killer - Single",
-      "artist": "Julia Wolf",
-      "date": "2022-06-23T07:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/b8/91/63/b891638f-9f8a-aef1-4ad6-55ac81e29852/4050538830408.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/hot-killer-single/1627788874?uo=4",
-      "tracks": [
-        {
-          "title": "Hot Killer",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/hot-killer/1627788874?i=1627788875&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/87/16/16/871616fb-81c1-1e0c-874f-fe42cf85107f/mzaf_17558609310266770099.plus.aac.p.m4a",
           "trackNumber": 1
         }
       ]
@@ -823,22 +783,6 @@
       ]
     },
     {
-      "title": "Falling In Love - Single",
-      "artist": "Julia Wolf",
-      "date": "2021-08-26T07:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/a4/9d/15/a49d156b-0a3c-a64e-a9af-812afbcedfaf/193436266864_01_img001.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/falling-in-love-single/1580487231?uo=4",
-      "tracks": [
-        {
-          "title": "Falling In Love",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/falling-in-love/1580487231?i=1580487232&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/62/64/d5/6264d59c-75db-0659-71f5-07e24ffeb36c/mzaf_11894363083745786015.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
       "title": "Resting B*tch Face: Part 2 - Single",
       "artist": "Julia Wolf",
       "date": "2021-07-22T07:00:00Z",
@@ -882,22 +826,6 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/in-my-way/1565255008?i=1565255009&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/99/2f/d4/992fd406-8c20-712b-e98d-e9507a8953ff/mzaf_3399878500945191388.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "In My Way - Single",
-      "artist": "Julia Wolf",
-      "date": "2021-05-20T07:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/3b/f1/c0/3bf1c0fe-4305-fc9d-d6ce-0db7fbd41c4b/193436260121_01_img001.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/in-my-way-single/1565255751?uo=4",
-      "tracks": [
-        {
-          "title": "In My Way",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/in-my-way/1565255751?i=1565255752&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/7e/61/d8/7e61d8af-e51c-2e99-f115-8d983410a07c/mzaf_12471979350047890362.plus.aac.p.m4a",
           "trackNumber": 1
         }
       ]
@@ -951,52 +879,6 @@
       ]
     },
     {
-      "title": "Magsafe - Acoustic - Single",
-      "artist": "Jonathan & Friends & Julia Wolf",
-      "date": "2021-03-03T08:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/0d/e1/8d/0de18de2-dcbb-071a-b01b-424d9a0fe680/193436252638_01_img001.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/magsafe-acoustic-single/1553379748?uo=4",
-      "tracks": [
-        {
-          "title": "Magsafe - Acoustic",
-          "artist": "Jonathan & Friends & Julia Wolf",
-          "url": "https://music.apple.com/us/album/magsafe-acoustic/1553379748?i=1553379749&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/35/f2/53/35f253e2-8fdd-78ce-d995-eb42d4b02b0a/mzaf_2803358257796820473.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "Gotham - Single",
-      "artist": "Julia Wolf",
-      "date": "2021-02-12T08:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/53/ff/be/53ffbecf-692d-ebe3-74c7-f00a83a26724/192641661303_Cover.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/gotham-single/1552319496?uo=4",
-      "tracks": [
-        {
-          "title": "Hoops",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/hoops/1552319496?i=1552319499&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/60/f1/f2/60f1f25e-7082-af1b-e95c-76113f8a5f16/mzaf_352471306561608066.plus.aac.p.m4a",
-          "trackNumber": 1
-        },
-        {
-          "title": "High Waist Jeans",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/high-waist-jeans/1552319496?i=1552319507&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/64/72/3c/64723c72-7917-d280-c6fa-dbe3fb6a627c/mzaf_5430493479235919112.plus.aac.p.m4a",
-          "trackNumber": 2
-        },
-        {
-          "title": "Villain",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/villain/1552319496?i=1552319508&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/79/29/c9/7929c92b-36dd-ab98-cd2a-a5a3eed84c47/mzaf_17552160579568848889.plus.aac.p.m4a",
-          "trackNumber": 3
-        }
-      ]
-    },
-    {
       "title": "Gotham - Single",
       "artist": "Julia Wolf",
       "date": "2021-02-12T08:00:00Z",
@@ -1043,22 +925,6 @@
       ]
     },
     {
-      "title": "Villain - Single",
-      "artist": "Julia Wolf",
-      "date": "2021-01-14T08:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/8a/fb/7f/8afb7f86-2966-993a-60a6-59821d25799e/192641614682_Cover.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/villain-single/1544193306?uo=4",
-      "tracks": [
-        {
-          "title": "Villain",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/villain/1544193306?i=1544193308&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/da/d6/bc/dad6bc94-bac4-7e0c-aa1c-fcfb861a30b7/mzaf_153528326526359213.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
       "title": "High Waist Jeans - Single",
       "artist": "Julia Wolf",
       "date": "2020-12-03T08:00:00Z",
@@ -1070,22 +936,6 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/high-waist-jeans/1543313292?i=1543313293&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/5c/34/71/5c347117-67da-d7c4-11ba-bd2960dab6e1/mzaf_43968409566257353.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "High Waist Jeans - Single",
-      "artist": "Julia Wolf",
-      "date": "2020-12-03T08:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/a7/c2/e3/a7c2e3d9-7f65-9186-ea92-1802c849ad75/192641614477_Cover.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/high-waist-jeans-single/1543313266?uo=4",
-      "tracks": [
-        {
-          "title": "High Waist Jeans",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/high-waist-jeans/1543313266?i=1543313268&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/f4/69/ad/f469ad38-d24d-d062-1fe2-3c80e1cd2edb/mzaf_8646696177447407023.plus.aac.p.m4a",
           "trackNumber": 1
         }
       ]
@@ -1139,22 +989,6 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/hoops/1533362304?i=1533362305&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2a/d9/10/2ad91035-127b-9f86-52bc-1ac771ec4553/mzaf_6963969171015164263.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "Hoops - Single",
-      "artist": "Julia Wolf",
-      "date": "2020-10-22T07:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/10/4f/21/104f2129-c5d2-8ffa-7318-ccb97aef2906/192641576720_Cover.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/hoops-single/1534967594?uo=4",
-      "tracks": [
-        {
-          "title": "Hoops",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/hoops/1534967594?i=1534967604&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/52/95/20/529520cb-b364-4129-dada-550a1f027090/mzaf_7593278597151696451.plus.aac.p.m4a",
           "trackNumber": 1
         }
       ]
@@ -1320,38 +1154,6 @@
           "artist": "Julia Wolf",
           "url": "https://music.apple.com/us/album/chlorine/1523220177?i=1523220178&uo=4",
           "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/03/cd/5c/03cd5c63-3dc7-b5ad-7271-a27f52241b53/mzaf_6879266710029332131.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "Chlorine - Single",
-      "artist": "Julia Wolf",
-      "date": "2019-12-09T08:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/19/bf/7a/19bf7aa6-397c-a06b-cd9d-1034590a3b56/artwork.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/chlorine-single/1524335643?uo=4",
-      "tracks": [
-        {
-          "title": "Chlorine",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/chlorine/1524335643?i=1524335644&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/bc/a5/19/bca51990-d14a-4806-6035-bb620a8adedd/mzaf_17496516881113964667.plus.aac.p.m4a",
-          "trackNumber": 1
-        }
-      ]
-    },
-    {
-      "title": "Immortale - Single",
-      "artist": "Julia Wolf",
-      "date": "2019-12-09T08:00:00Z",
-      "artwork": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/67/e4/d4/67e4d4d0-27d4-a8ad-300a-6eef816ec190/artwork.jpg/100x100bb.jpg",
-      "url": "https://music.apple.com/us/album/immortale-single/1523220064?uo=4",
-      "tracks": [
-        {
-          "title": "Immortale",
-          "artist": "Julia Wolf",
-          "url": "https://music.apple.com/us/album/immortale/1523220064?i=1523220065&uo=4",
-          "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/c2/7e/bf/c27ebfab-9437-78ad-2856-0da3c0b6fbec/mzaf_12509702644207671057.plus.aac.p.m4a",
           "trackNumber": 1
         }
       ]

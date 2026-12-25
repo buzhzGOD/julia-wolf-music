@@ -72,6 +72,34 @@ class UpdateCatalogTests(unittest.TestCase):
         self.assertEqual("Julia Wolf feat. Guest", result[0]["artist"])
         self.assertEqual("", result[0]["artwork"])
 
+    def test_fetch_catalog_maps_corrected_track_titles_to_spotify(self):
+        album = {
+            "wrapperType": "collection", "artistName": "Julia Wolf", "collectionName": "Release", "collectionId": 42,
+            "releaseDate": "2024-01-01T00:00:00Z", "collectionViewUrl": "https://music.apple.com/us/album/release/42",
+        }
+        tracks = [
+            {"wrapperType": "track", "artistName": "Julia Wolf", "trackName": title, "collectionId": 42, "trackNumber": index,
+             "trackViewUrl": f"https://music.apple.com/us/album/t/{42 + index}?i={42 + index}"}
+            for index, title in enumerate(("DOG HOUSE", "WITH ME (Crankdat Remix)", "In My Room (Acoustic)"), start=1)
+        ]
+        result = update_catalog.fetch_catalog(opener=lambda *args, **kwargs: response({"results": [album, *tracks]}))
+        self.assertEqual(["47Sa7pC00F7D5Z0i7HC5la", "0CNeSfSqaXGDkTKOG8soRk", "5wht91j4wnPotO8iClHkI3"], [track["spotifyId"] for track in result[0]["tracks"]])
+
+    def test_fetch_catalog_dedupes_cleaned_editions_and_keeps_distinct_collaborations(self):
+        def album(name, artist, date, explicitness, url):
+            return {"wrapperType": "collection", "artistName": artist, "collectionName": name, "releaseDate": date,
+                    "collectionExplicitness": explicitness, "collectionViewUrl": url}
+        records = [
+            album("DOG HOUSE - Single", "Drake, Julia Wolf & Yeat", "2025-09-10T00:00:00Z", "cleaned", "https://music.apple.com/us/album/dog/2"),
+            album("DOG HOUSE - Single", "Drake, Julia Wolf & Yeat", "2025-09-09T00:00:00Z", "explicit", "https://music.apple.com/us/album/dog/1"),
+            album("Old Song - Single", "Julia Wolf", "2024-02-01T00:00:00Z", "cleaned", "https://music.apple.com/us/album/old/3"),
+            album("Old Song - Single", "Julia Wolf", "2024-01-01T00:00:00Z", "cleaned", "https://music.apple.com/us/album/old/4"),
+            album("In My Room - Single", "Julia Wolf & Badger", "2025-06-01T00:00:00Z", "cleaned", "https://music.apple.com/us/album/room/5"),
+            album("In My Room - Single", "Julia Wolf", "2024-06-01T00:00:00Z", "cleaned", "https://music.apple.com/us/album/room/6"),
+        ]
+        result = update_catalog.fetch_catalog(opener=lambda *args, **kwargs: response({"results": records}))
+        self.assertEqual(["https://music.apple.com/us/album/dog/1", "https://music.apple.com/us/album/room/5", "https://music.apple.com/us/album/room/6", "https://music.apple.com/us/album/old/4"], [item["url"] for item in result])
+
     def test_fetch_catalog_rejects_empty_or_malformed_payload(self):
         for payload in ({"results": []}, {"results": "bad"}, {}):
             with self.subTest(payload=payload):
