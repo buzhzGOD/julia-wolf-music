@@ -97,33 +97,22 @@
       <div class="hero-inner">
         <div class="hero-copy">
           <p class="hero-kicker">Официальная музыка и релизы</p>
-          <h1 class="hero-title" id="hero-title">
-            <span class="hero-name">Julia Wolf.</span>
-            <span class="hero-line">Звучит отсюда.</span>
-          </h1>
-          <p class="hero-lead">Полные версии — в Яндекс Музыке, 30-секундные превью — прямо здесь. Включите последний релиз кнопкой ниже: в России всё играет без VPN и лишних вкладок.</p>
-          <div class="hero-actions">
-            <button type="button" id="hero-play" class="hero-play" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>
-              <span>Слушать последний релиз</span>
-            </button>
-            <p class="hero-note">Превью — Apple Music.<br> Полные версии — Яндекс Музыка.</p>
-          </div>
+          <h1 class="hero-title" id="hero-title"><span class="hero-name">Julia Wolf.</span> <span class="hero-line">Звучит отсюда.</span></h1>
         </div>
-        <figure class="hero-art">
-          <svg class="hero-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.8 6.4 4.6 10.2 10.5 10.5-5.9.3-9.7 4.1-10.5 10.5C11.2 16.1 7.4 12.3 1.5 12 7.4 11.7 11.2 7.9 12 1.5Z"/></svg>
-          <div class="hero-vinyl" aria-hidden="true"></div>
-          <div class="hero-sleeve">
-            <div class="hero-cover" id="hero-cover" role="img" aria-label="Обложка последнего релиза Julia Wolf">
-              <span class="cover-fallback" aria-hidden="true"><span>JW</span></span>
-            </div>
+        <div class="hero-latest">
+          <div class="hero-cover" id="hero-cover" role="img" aria-label="Обложка последнего релиза Julia Wolf">
+            <span class="cover-fallback" aria-hidden="true"><span>JW</span></span>
           </div>
-          <figcaption class="hero-caption">
+          <div class="hero-caption">
             <span class="hero-caption-label">Последний релиз</span>
             <span class="hero-caption-title" id="hero-release-title">Загружаем каталог…</span>
             <span class="hero-caption-date" id="hero-release-date">Свежие релизы</span>
-          </figcaption>
-        </figure>
+          </div>
+          <button type="button" id="hero-play" class="hero-play" disabled aria-label="Слушать последний релиз">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>
+            <span>Слушать</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -154,14 +143,11 @@
           </div>
         </div>
 
-        <p class="play-hint">Нажмите на обложку или название — под карточкой откроется список треков. Каждый трек запускается в плеере внизу, а полная версия открывается там же одним нажатием.</p>
-
         <div id="release-list" class="release-grid" aria-busy="true">
           <p class="empty-state">Подключаем официальный каталог Apple Music…</p>
         </div>
         <button type="button" id="show-more" class="show-more" hidden>Показать все релизы</button>
 
-        <p class="source-note">Даты, обложки и 30-секундные превью — из Apple Music. Полные версии — во встроенном плеере Яндекс Музыки, а для треков без неё — Spotify. Каталог обновляется каждые 6 часов.</p>
         <noscript>
           <p class="noscript-note">Для интерактивного каталога и плеера нужен JavaScript. <a href="https://music.apple.com/us/artist/julia-wolf/1482698876" target="_blank" rel="noopener noreferrer">Откройте Julia Wolf в Apple Music <span aria-hidden="true">↗</span></a></p>
         </noscript>

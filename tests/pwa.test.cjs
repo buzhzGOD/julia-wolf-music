@@ -85,3 +85,16 @@ test('desktop shortcut uses the public URL and a portable icon name', () => {
   assert.match(shortcut, /IconFile=(?:Julia Wolf\.ico|C:\\Users\\[^\r\n]+\\Julia Wolf\.ico)/);
   assert.ok(fs.existsSync(path.join(root, 'Julia Wolf.ico')));
 });
+
+test('minimal shell keeps a compact hero, sticky catalog bar and no duplicate hints', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  assert.match(html, /class="hero-latest"/);
+  assert.match(html, /id="hero-cover"/);
+  assert.match(html, /id="hero-release-title"/);
+  assert.match(html, /id="hero-release-date"/);
+  assert.match(html, /id="hero-play"[\s\S]*?<span>Слушать<\/span>/);
+  assert.doesNotMatch(html, /hero-art|hero-star|hero-vinyl|hero-lead|hero-note|play-hint|source-note/);
+  assert.match(styles, /\.catalog-bar\s*\{[^}]*position:\s*sticky/s);
+  assert.doesNotMatch(styles, /\.hero-art|\.hero-star|\.hero-vinyl|\.hero-lead|\.hero-note|\.play-hint|\.source-note|\.release-artist/);
+});
