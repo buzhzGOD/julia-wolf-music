@@ -74,7 +74,7 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /--lime:\s*#D8F36A/i);
   assert.doesNotMatch(styles, /\.platform-card|\.artist-player|\.top-listen/);
 
-  assert.match(worker, /julia-wolf-shell-v9/);
+  assert.match(worker, /julia-wolf-shell-v10/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });

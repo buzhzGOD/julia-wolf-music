@@ -4,14 +4,14 @@ Fan-made static directory of Julia Wolf's releases with its own preview player. 
 
 ## Local preview
 
-Serve the repository root with any static HTTP server, for example `python -m http.server 8765`, then open `http://localhost:8765/`. The page reads the published, deduplicated `releases.json` snapshot first and falls back to Apple's public iTunes Lookup endpoint when the snapshot is missing or empty. Use **«Обновить»** to re-fetch the catalog; the latest successful catalog and saved releases live in browser storage. Press `/` to focus search, and `Esc` to close the queue/full-version sheet or clear search.
+Serve the repository root with any static HTTP server, for example `python -m http.server 8765`, then open `http://localhost:8765/`. The page reads the published, deduplicated `releases.json` snapshot first and falls back to Apple's public iTunes Lookup endpoint when the snapshot is missing or empty. Use **«Обновить»** to re-fetch the catalog; the latest successful catalog and saved releases live in browser storage. Press `/` to focus search, and `Esc` to close the queue/full-version sheet or clear search. Search and filters stay pinned at the top while scrolling. Clicking a release cover starts its preview immediately; the release title or «Треки · N» opens its track list.
 
 The site is self-hosted: Onest variable font files (SIL OFL 1.1, see `fonts/OFL.txt`), icons and styles are local. Third parties are contacted only for Apple artwork/previews and, on demand, one official embed iframe (Yandex Music or Spotify) plus direct links.
 
 ## Playback
 
 - One fixed bottom dock is the site's only player. It plays 30-second Apple Music previews (`previewUrl`), which work in Russia without a VPN and need no account. Play/pause, previous/next playable track, seek, volume, queue, auto-advance within a release, keyboard focus states and Media Session controls are built in.
-- Every track row starts that preview in the dock. Releases without any tracks show a short notice instead.
+- Every release cover starts that release's first playable preview in one click; clicking the cover of the current release again toggles pause/resume. Every track row starts its preview in the dock too. Releases with no playable preview (including releases without tracks) open their list with links instead.
 - Above the dock there is one shared full-version sheet, created only when requested and never more than one iframe at a time. Pausing or starting a preview closes it; opening it pauses the preview.
 - Full-version source priority: verified **Yandex Music** track, then verified Yandex Music release album. If neither is mapped, the sheet offers **Spotify** (track, then release album) for the current track. Tracks mapped to Yandex Music never show Spotify, and tracks without any verified mapping keep preview playback and an Apple Music link only. The sheet also carries a direct link to open the release on the source service.
 - A release without tracks offers a Spotify album embed only when its album is mapped, otherwise an Apple Music link.
