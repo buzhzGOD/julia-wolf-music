@@ -6,7 +6,7 @@ Fan-made static directory of Julia Wolf's releases and official platform links. 
 
 Serve the repository root with any static HTTP server, for example `python -m http.server 8765`, then open `http://localhost:8765/`. The page reads the published, deduplicated `releases.json` snapshot first and falls back to Apple's public iTunes Lookup endpoint when the snapshot is missing or empty. Use **«Обновить»** to re-fetch the catalog; the latest successful catalog and saved releases live in browser storage. Press `/` to focus search and `Esc` to clear it or close an open player.
 
-The site is self-hosted: Onest variable font files (SIL OFL 1.1, see `fonts/OFL.txt`) and all icons are local. Only official embed iframes (Spotify, YouTube) and Apple artwork are requested from third parties, and those load on demand.
+The site is self-hosted: Onest variable font files (SIL OFL 1.1, see `fonts/OFL.txt`) and all icons are local. Only official embed iframes (Yandex Music, Spotify, YouTube) and Apple artwork are requested from third parties, and those load on demand.
 
 ## Public site and installable app
 
@@ -14,12 +14,13 @@ GitHub Pages deploys on every push to `main`. A scheduled GitHub Actions workflo
 
 Install the site as an app from the browser menu: on Android Chrome choose **«Установить приложение» / Add to Home screen**; on desktop Chrome or Edge use the install icon in the address bar. Opening the installed app checks for an updated service worker. Background updates while the app is fully closed are not guaranteed. This is a PWA, not an Android APK. The desktop shortcut is `Julia Wolf.url`; keep `Julia Wolf.ico` beside it when copying.
 
-Each release links to Apple Music. Clicking a playable cover or title opens an inline player on the page: a mapped release opens Spotify's album embed (Spotify may ask for a login for full playback), otherwise it opens the official YouTube video embed, and releases mapped to neither still expose their Apple Music track list with previews. The player bar always includes a direct link to open the media on the original service. Players and embeds are created only when requested.
+Each release links to Apple Music. Clicking a playable cover or title opens an inline player on the page. For listeners in Russia the priority is: **Яндекс Музыка album** → official **YouTube** video → **Яндекс Музыка track** → Spotify track/album. Multi-track releases with Yandex/YouTube tracks open the track list instead of a blocked Spotify album, so full tracks (and free Apple Music previews) stay reachable without a VPN. Releases mapped to none of these still open their Apple Music track list with previews, and every player bar includes a direct link to open the media on the original service. Spotify and YouTube playback still depends on region, account and connection. Players and embeds are created only when requested.
 
 ## Catalog behavior
 
 - `scripts/update_catalog.py` validates Apple's album and song lookups, keeps Julia Wolf releases and safe Apple URLs, attaches track previews and Spotify track IDs, drops cleaned duplicate editions in favor of explicit/original releases, and writes `releases.json` atomically.
-- `catalog.js` normalizes and deduplicates data in the browser too, validates every URL with the `URL` parser, maps official Spotify album/track and YouTube IDs, and formats titles, release kinds (single / EP / album) and Russian release counts.
+- `catalog.js` normalizes and deduplicates data in the browser too, validates every URL with the `URL` parser, maps official Spotify album/track, YouTube and Yandex Music IDs (only verified matching releases), and formats titles, release kinds (single / EP / album) and Russian release counts.
+- Track rows offer every available full-play source (Яндекс Музыка, YouTube, Spotify) next to the Apple Music preview, so a service unavailable in your region does not block the rest.
 - Filter by album/EP, singles or favorites; search matches titles, artists and track names. Favorites and the last catalog snapshot persist in `localStorage` when available.
 
 ## Tests
@@ -37,6 +38,7 @@ python scripts/generate_icons.py
 
 ## Official sources verified
 
+- Yandex Music artist profile (primary player for Russia): https://music.yandex.ru/artist/11709901
 - Spotify artist profile: https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ
 - Apple Music artist profile: https://music.apple.com/us/artist/julia-wolf/1482698876
 - Official site/store and tour: https://girlsinpurgatory.com / https://girlsinpurgatory.com/pages/tour

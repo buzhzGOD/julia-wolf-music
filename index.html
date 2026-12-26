@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Julia Wolf — музыка и релизы</title>
-  <meta name="description" content="Релизы, плеер и официальные площадки Julia Wolf в одном месте. Новые песни и альбомы, превью Apple Music, встроенные плееры Spotify и YouTube.">
+  <meta name="description" content="Релизы Julia Wolf и официальные площадки в одном месте. Слушайте прямо на сайте из России: Яндекс Музыка, YouTube, превью Apple Music.">
   <meta name="theme-color" content="#f7f5f0">
   <meta name="color-scheme" content="light">
   <meta name="robots" content="index, follow, max-image-preview:large">
@@ -15,7 +15,7 @@
   <meta property="og:locale" content="ru_RU">
   <meta property="og:site_name" content="Julia Wolf — музыка и релизы">
   <meta property="og:title" content="Julia Wolf — музыка и релизы">
-  <meta property="og:description" content="Новые релизы, официальные площадки и плееры Julia Wolf в одном спокойном месте.">
+  <meta property="og:description" content="Новые релизы, официальные площадки и встроенные плееры Julia Wolf — слушайте из России.">
   <meta property="og:url" content="https://buzhzgod.github.io/julia-wolf-music/">
   <meta property="og:image" content="https://buzhzgod.github.io/julia-wolf-music/icons/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="Julia Wolf — официальная музыка, релизы и площадки">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Julia Wolf — музыка и релизы">
-  <meta name="twitter:description" content="Новые релизы, официальные площадки и плееры Julia Wolf в одном спокойном месте.">
+  <meta name="twitter:description" content="Новые релизы, официальные площадки и встроенные плееры Julia Wolf — слушайте из России.">
   <meta name="twitter:image" content="https://buzhzgod.github.io/julia-wolf-music/icons/og-image.png">
   <meta name="twitter:image:alt" content="Julia Wolf — официальная музыка, релизы и площадки">
 
@@ -37,6 +37,7 @@
   <link rel="preload" href="./fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://is1-ssl.mzstatic.com" crossorigin>
   <link rel="preconnect" href="https://open.spotify.com">
+  <link rel="preconnect" href="https://music.yandex.ru">
   <link rel="stylesheet" href="./styles.css">
   <script type="application/ld+json">
   {
@@ -47,7 +48,7 @@
         "@id": "https://buzhzgod.github.io/julia-wolf-music/#website",
         "url": "https://buzhzgod.github.io/julia-wolf-music/",
         "name": "Julia Wolf — музыка и релизы",
-        "description": "Фан-сайт с релизами, плеером и официальными площадками Julia Wolf.",
+        "description": "Фан-сайт с релизами, встроенными плеерами и официальными площадками Julia Wolf.",
         "inLanguage": "ru",
         "about": { "@id": "https://buzhzgod.github.io/julia-wolf-music/#artist" }
       },
@@ -57,6 +58,7 @@
         "name": "Julia Wolf",
         "url": "https://girlsinpurgatory.com",
         "sameAs": [
+          "https://music.yandex.ru/artist/11709901",
           "https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ",
           "https://music.apple.com/us/artist/julia-wolf/1482698876",
           "https://www.youtube.com/channel/UCO5E5lH8cR9v2ya0BpdoAwA",
@@ -87,7 +89,7 @@
       <a href="#listen">Слушать</a>
       <a href="https://girlsinpurgatory.com/pages/tour" target="_blank" rel="noopener noreferrer" aria-label="Тур Julia Wolf (откроется в новой вкладке)">Тур <span aria-hidden="true">↗</span></a>
     </nav>
-    <a class="top-spotify" href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noopener noreferrer" aria-label="Julia Wolf в Spotify (откроется в новой вкладке)">Spotify <span aria-hidden="true">↗</span></a>
+    <a class="top-listen" href="https://music.yandex.ru/artist/11709901" target="_blank" rel="noopener noreferrer" aria-label="Julia Wolf в Яндекс Музыке (откроется в новой вкладке)">Яндекс Музыка <span aria-hidden="true">↗</span></a>
   </header>
 
   <main id="main" tabindex="-1">
@@ -95,7 +97,7 @@
       <div class="hero-copy">
         <p class="hero-kicker">Официальная музыка и релизы</p>
         <h1 id="hero-title">Музыка<br><span class="hero-name">Julia Wolf</span></h1>
-        <p class="hero-note">Новые песни, альбомы и официальные площадки — в одном спокойном месте. Слушайте прямо на сайте.</p>
+        <p class="hero-note">Новые песни, альбомы и официальные площадки — в одном спокойном месте. Слушайте прямо на сайте — из России тоже.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#releases">Слушать релизы</a>
           <a class="button button-quiet" href="#listen">Все площадки</a>
@@ -136,14 +138,14 @@
         <p id="release-count" class="release-count" role="status" aria-live="polite"></p>
       </div>
 
-      <p class="play-hint">Нажмите на обложку или название — плеер откроется прямо на странице. Для каждого релиза есть запасная ссылка на Apple Music.</p>
+      <p class="play-hint">Нажмите на обложку или название — плеер откроется прямо на странице. Для России в приоритете Яндекс Музыка и YouTube.</p>
 
       <div id="release-list" class="release-grid" aria-busy="true">
         <p class="empty-state">Подключаем официальный каталог Apple Music…</p>
       </div>
       <button type="button" id="show-more" class="show-more" hidden>Показать все релизы</button>
 
-      <p class="source-note">Даты, обложки и фрагменты — из Apple Music. Полные версии — из официальных плееров Spotify и YouTube. Каталог обновляется каждые 6 часов.</p>
+      <p class="source-note">Даты, обложки и фрагменты — из Apple Music. Полные версии — из официальных плееров Яндекс Музыки, YouTube и Spotify. Каталог обновляется каждые 6 часов.</p>
       <noscript>
         <p class="noscript-note">Для интерактивного каталога нужен JavaScript. <a href="https://music.apple.com/us/artist/julia-wolf/1482698876" target="_blank" rel="noopener noreferrer">Откройте Julia Wolf в Apple Music <span aria-hidden="true">↗</span></a></p>
       </noscript>
@@ -153,8 +155,13 @@
         <div class="listen-intro">
           <p class="listen-kicker">Только официальные страницы</p>
           <h2 id="listen-title">Слушать<br>и следить</h2>
-          <p class="listen-lead">Музыка, клипы, новости и сообщество Julia Wolf — без лишних ссылок.</p>
+          <p class="listen-lead">Музыка, клипы, новости и сообщество Julia Wolf — без лишних ссылок. В России удобнее всего слушать через Яндекс Музыку и YouTube: оба плеера работают прямо здесь.</p>
           <div class="platform-grid">
+            <a class="platform" href="https://music.yandex.ru/artist/11709901" target="_blank" rel="noopener noreferrer">
+              <span class="platform-mark is-yandex" aria-hidden="true"><span>Я</span></span>
+              <span class="platform-text"><b>Яндекс Музыка</b><small>Слушать в России</small></span>
+              <span class="external" aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span>
+            </a>
             <a class="platform" href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noopener noreferrer">
               <span class="platform-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.6c3.2-.8 6.2-.5 8.7 1.1M8.2 12.6c2.4-.5 4.8-.2 6.8 1M9 15.4c1.6-.3 3.1-.1 4.5.2"/></svg></span>
               <span class="platform-text"><b>Spotify</b><small>Песни и альбомы</small></span>
@@ -206,10 +213,13 @@
         <div class="player-card">
           <div class="player-heading">
             <h3>Плеер Julia Wolf</h3>
-            <a href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noopener noreferrer">Открыть в Spotify <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>
+            <div class="player-links">
+              <a href="https://music.yandex.ru/artist/11709901" target="_blank" rel="noopener noreferrer">Яндекс Музыка <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>
+              <a href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noopener noreferrer">Spotify <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>
+            </div>
           </div>
-          <iframe class="spotify-player" title="Плеер Spotify — Julia Wolf" src="https://open.spotify.com/embed/artist/5yvGiZLSWJTPBlZpVbPnEZ?utm_source=generator" width="100%" height="352" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-          <p class="player-note">Воспроизведение и доступность зависят от Spotify, аккаунта и региона.</p>
+          <iframe class="artist-player" title="Плеер Яндекс Музыки — Julia Wolf" src="https://music.yandex.ru/iframe/#artist/11709901" width="100%" height="220" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <p class="player-note">Яндекс Музыка доступна в России без VPN и играет прямо здесь. Spotify и YouTube зависят от региона, аккаунта и соединения.</p>
         </div>
       </div>
     </section>
@@ -224,6 +234,7 @@
       <p>Фан-сайт · не связан с артистом или лейблом. Все права на музыку и изображения принадлежат их владельцам.</p>
     </div>
     <div class="footer-links">
+      <a href="https://music.yandex.ru/artist/11709901" target="_blank" rel="noopener noreferrer">Яндекс Музыка <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>
       <a href="https://girlsinpurgatory.com" target="_blank" rel="noopener noreferrer">Официальный сайт <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>
       <a href="https://music.apple.com/us/artist/julia-wolf/1482698876" target="_blank" rel="noopener noreferrer">Apple Music <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>
       <a href="https://open.spotify.com/artist/5yvGiZLSWJTPBlZpVbPnEZ" target="_blank" rel="noopener noreferrer">Spotify <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>

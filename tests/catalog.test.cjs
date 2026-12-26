@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -153,4 +153,41 @@ test('dedupes cleaned re-releases, preferring explicit and then the earliest dat
   ]);
   assert.deepEqual(releases.map(({ url }) => url), ['https://music.apple.com/explicit', 'https://music.apple.com/collab', 'https://music.apple.com/solo', 'https://music.apple.com/early']);
   assert.equal('_explicit' in releases[0], false);
+});
+
+test('maps verified Yandex Music albums and tracks for playback in Russia', () => {
+  assert.equal(yandexAlbumIdForTitle('PRESSURE - Single'), '41189272');
+  assert.equal(yandexAlbumIdForTitle('Good Thing We Stayed - EP'), '24588233');
+  assert.equal(yandexAlbumIdForTitle('DOG HOUSE - Single'), '38126925');
+  assert.equal(yandexAlbumIdForTitle('iris - Single'), '36642807');
+  assert.equal(yandexAlbumIdForTitle('Hot Killer - Single'), '22789382');
+  assert.equal(yandexAlbumIdForTitle('In My Room - Single'), '');
+  assert.equal(yandexAlbumIdForTitle('Unknown Album'), '');
+  assert.equal(yandexTrackIdForTitle('My Way - Single'), '149733826');
+  assert.equal(yandexTrackIdForTitle('Wings'), '142875974');
+  assert.equal(yandexTrackIdForTitle('WITH ME'), '148462330');
+  assert.equal(yandexTrackIdForTitle('Get Off My - Single'), '107609045');
+  assert.equal(yandexTrackIdForTitle('In My Room'), '');
+  assert.equal(yandexTrackIdForTitle('WITH ME (Crankdat Remix)'), '');
+});
+
+test('builds Yandex Music embeds only from numeric IDs', () => {
+  assert.equal(yandexAlbumEmbedUrl('41189272'), 'https://music.yandex.ru/iframe/#album/41189272');
+  assert.equal(yandexTrackEmbedUrl('149733826'), 'https://music.yandex.ru/iframe/#track/149733826');
+  assert.equal(yandexAlbumEmbedUrl('abc'), '');
+  assert.equal(yandexAlbumEmbedUrl('12345'), '');
+  assert.equal(yandexTrackEmbedUrl('javascript:alert(1)'), '');
+  assert.equal(yandexTrackEmbedUrl('1234567890123'), '');
+});
+
+test('maps verified official YouTube alternatives for releases unavailable on Yandex', () => {
+  assert.equal(youtubeVideoIdForTitle('In My Way - Single'), 'aWdpIC5R0DY');
+  assert.equal(youtubeVideoIdForTitle('Deep End - Single'), 'yGrOgu7NDJg');
+  assert.equal(youtubeVideoIdForTitle('Hydra'), 'lnjB6JB69o8');
+  assert.equal(youtubeVideoIdForTitle('MagSafe - Acoustic'), '3ibKoMJUpsM');
+  assert.equal(youtubeVideoIdForTitle('Checkmate'), 'vmn17wpkPpM');
+  assert.equal(youtubeVideoIdForTitle('Bottle of Advil'), 'ucvnq1uSqmg');
+  assert.equal(youtubeVideoIdForTitle('In My Room'), '');
+  assert.equal(youtubeVideoIdForTitle('WITH ME'), '');
+  assert.equal(youtubeVideoIdForTitle('Not an official song'), '');
 });

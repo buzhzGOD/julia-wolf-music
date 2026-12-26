@@ -44,6 +44,30 @@
     'falling in love': 'A8IpC1PTK6g',
     'resting b*tch face: part 2': 'd8TeAVnQfxA',
     'in my way (stripped)': 'UrCIsMpWdIs',
+    'in my way': 'aWdpIC5R0DY',
+    'lamb (feat. kellin quinn)': 'S6XpZqs6WY4',
+    'deep end': 'yGrOgu7NDJg',
+    'fyp': 'djKBJ35FKxw',
+    'fingernails': 'adUJMHjJeLU',
+    'pearl': '-cOF-0aCPh8',
+    'limewire': 'f9kJFAEwfGo',
+    'girls': 'c26c5szn7fI',
+    'sunshine state': 'XGDCePcatXY',
+    "you've lost a lot of blood": '5LWQBLZtH_k',
+    'kill you off': 'BgiFra3G5Xc',
+    'loser': '9K6EiW7c0jw',
+    "jennifer's body": 'pTOS1zNfIS8',
+    'hinge boy': 'mn7F4yclorc',
+    'in my room (acoustic)': 'WFeFUG-bEew',
+    'last summer': 'd2ieE_A0sig',
+    'life is a storm': 'iLYvX9CXrWs',
+    'burning house': '7NFhI2Yv-Fc',
+    'wishbone': 'wQtXrmg6zKM',
+    'magsafe - acoustic': '3ibKoMJUpsM',
+    'hydra': 'lnjB6JB69o8',
+    'nikes': 'c5hhalqHzJA',
+    'checkmate': 'vmn17wpkPpM',
+    'bottle of advil': 'ucvnq1uSqmg',
     'hydra (stripped)': 'vtFg7M-n7IE',
     'villain': 'PnC1m9oz2tk',
     'high waist jeans': '8tQOBdHDYd4',
@@ -57,6 +81,30 @@
     'immortale': '8QHssTsZ-J8',
     'chlorine': 'A9xLYpXkqII',
     'captions': '7EYDPW3nVnc',
+  };
+  // Yandex Music is the primary full-playback source in Russia. Only map
+  // albums and tracks whose Yandex version is verified to be the same release.
+  const YANDEX_ALBUMS = {
+    'pressure': '41189272',
+    'good thing we stayed': '24588233',
+    'dog house': '38126925',
+    'iris': '36642807',
+    'hot killer': '22789382',
+  };
+  const YANDEX_TRACKS = {
+    'my way': '149733826',
+    'wings': '142875974',
+    'with me': '148462330',
+    'get off my': '107609045',
+    'virginity': '106687575',
+    'now': '110581404',
+    'dracula': '108276308',
+    'gothic babe tendencies (feat. blackbear)': '109320599',
+    'hinge boy': '110581405',
+    'sad too young': '110581406',
+    'hot killer': '105325527',
+    'sorority girls': '110581407',
+    'rookie of the year': '110519393',
   };
   const SPOTIFY_TRACKS = {
     'in my room': '2Ui2JtVjnbHZuExldryCOA',
@@ -90,6 +138,7 @@
   const isPreviewUrl = (value) => isAllowedUrl(value, /^audio-ssl\.itunes\.apple\.com$/i, /^\/.+/);
   const isSpotifyId = (value) => /^[A-Za-z0-9]{22}$/.test(value || '');
   const isYouTubeId = (value) => /^[A-Za-z0-9_-]{11}$/.test(value || '');
+  const isYandexId = (value) => /^\d{6,12}$/.test(value || '');
 
   function spotifyAlbumEmbedUrl(id) {
     return isSpotifyId(id) ? `https://open.spotify.com/embed/album/${id}?utm_source=generator` : '';
@@ -101,13 +150,29 @@
     return isYouTubeId(id) ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0` : '';
   }
   function youtubeVideoIdForTitle(title) {
-    return YOUTUBE_VIDEOS[normTitle(title)] || '';
+    const id = YOUTUBE_VIDEOS[normTitle(title)];
+    return isYouTubeId(id) ? id : '';
   }
   function spotifyAlbumIdForTitle(title) {
     return SPOTIFY_ALBUMS[normTitle(title)] || '';
   }
   function spotifyTrackIdForTitle(title) {
-    return isSpotifyId(SPOTIFY_TRACKS[collapse(title).toLocaleLowerCase('ru')]) ? SPOTIFY_TRACKS[collapse(title).toLocaleLowerCase('ru')] : '';
+    const key = collapse(title).toLocaleLowerCase('ru');
+    return isSpotifyId(SPOTIFY_TRACKS[key]) ? SPOTIFY_TRACKS[key] : '';
+  }
+  function yandexAlbumIdForTitle(title) {
+    const id = YANDEX_ALBUMS[normTitle(title)];
+    return isYandexId(id) ? id : '';
+  }
+  function yandexTrackIdForTitle(title) {
+    const id = YANDEX_TRACKS[normTitle(title)];
+    return isYandexId(id) ? id : '';
+  }
+  function yandexAlbumEmbedUrl(id) {
+    return isYandexId(id) ? `https://music.yandex.ru/iframe/#album/${id}` : '';
+  }
+  function yandexTrackEmbedUrl(id) {
+    return isYandexId(id) ? `https://music.yandex.ru/iframe/#track/${id}` : '';
   }
 
   function displayTitle(title) {
@@ -192,6 +257,7 @@
     normalizeReleases, displayTitle, releaseKind, formatReleaseCount,
     spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle,
     youtubeEmbedUrl, youtubeVideoIdForTitle,
+    yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.JuliaWolfCatalog = api;

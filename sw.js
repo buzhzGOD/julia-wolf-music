@@ -1,4 +1,4 @@
-const CACHE = 'julia-wolf-shell-v7';
+const CACHE = 'julia-wolf-shell-v8';
 const SHELL = ['./', './index.html', './styles.css', './catalog.js', './site-state.js', './app.js', './pwa.js', './manifest.webmanifest', './fonts/onest-cyrillic.woff2', './fonts/onest-latin.woff2', './icons/icon.svg', './icons/icon.ico', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

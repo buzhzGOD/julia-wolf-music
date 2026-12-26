@@ -7,6 +7,8 @@
   const HOSTED_CATALOG = './releases.json';
   const PAGE_SIZE = 12;
   const APPLE_ARTIST = 'https://music.apple.com/us/artist/julia-wolf/1482698876';
+  const SPOTIFY_ALLOW = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+  const YOUTUBE_ALLOW = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
   const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.7 13.4a4.6 4.6 0 0 1 0-6.6 4.8 4.8 0 0 1 6.7 0l.6.6.6-.6a4.8 4.8 0 0 1 6.7 0 4.6 4.6 0 0 1 0 6.6Z"/></svg>';
 
   const catalog = window.JuliaWolfCatalog;
@@ -196,24 +198,53 @@
     probe.src = artwork;
   }
 
+  function trackSources(track) {
+    const sources = [];
+    const yandexId = catalog.yandexTrackIdForTitle(track.title);
+    if (yandexId) sources.push({ type: 'yandex', id: yandexId, label: 'Яндекс Музыка' });
+    const youtubeId = catalog.youtubeVideoIdForTitle(track.title);
+    if (youtubeId) sources.push({ type: 'youtube', id: youtubeId, label: 'YouTube' });
+    if (track.spotifyId) sources.push({ type: 'spotify', id: track.spotifyId, label: 'Spotify' });
+    return sources;
+  }
+
+  function primaryPlayer(release) {
+    const tracks = Array.isArray(release.tracks) ? release.tracks : [];
+    if (catalog.yandexAlbumEmbedUrl(catalog.yandexAlbumIdForTitle(release.title))) {
+      return { type: 'yandex', service: 'Яндекс Музыка' };
+    }
+    const hasReleaseYoutube = Boolean(catalog.youtubeEmbedUrl(release.youtubeVideoId));
+    if (tracks.length > 0) {
+      if (tracks.length === 1) {
+        const sources = trackSources(tracks[0]);
+        if (sources.some((source) => source.type === 'yandex')) return { type: 'yandex-track', service: 'Яндекс Музыка' };
+        if (hasReleaseYoutube) return { type: 'youtube', service: 'YouTube' };
+        if (sources.some((source) => source.type === 'youtube')) return { type: 'youtube-track', service: 'YouTube' };
+        return { type: 'tracks', service: '' };
+      }
+      if (hasReleaseYoutube) return { type: 'youtube', service: 'YouTube' };
+      // A Spotify album embed is often unavailable from Russia: keep Apple Music
+      // previews and every per-track source reachable from the track list.
+      return { type: 'tracks', service: '' };
+    }
+    if (catalog.spotifyAlbumEmbedUrl(release.spotifyAlbumId)) return { type: 'spotify', service: 'Spotify' };
+    return null;
+  }
+
   function trackMarkup(release, releaseIndex, tracks) {
     const rows = tracks.map((track, trackIndex) => {
-      const youtubeId = catalog.youtubeVideoIdForTitle(track.title);
-      const playerType = track.spotifyId ? 'spotify' : youtubeId ? 'youtube' : '';
-      const mediaId = playerType === 'spotify' ? track.spotifyId : youtubeId;
-      const defaultLabel = playerType === 'spotify' ? 'Слушать в Spotify' : 'Смотреть на YouTube';
-      const button = playerType
-        ? `<button type="button" class="track-listen-button" data-track-player="${playerType}" data-media-id="${esc(mediaId)}" aria-expanded="false" aria-controls="track-player-${releaseIndex}-${trackIndex}" data-label="${defaultLabel}">${defaultLabel}</button>`
-        : '';
+      const sources = trackSources(track);
+      const slotId = `track-player-${releaseIndex}-${trackIndex}`;
+      const buttons = sources.map((source) => `<button type="button" class="track-listen-button" data-track-player="${source.type}" data-media-id="${esc(source.id)}" aria-expanded="false" aria-controls="${slotId}" data-label="${esc(source.label)}">${esc(source.label)}</button>`).join('');
       const preview = track.previewUrl
         ? `<audio controls preload="none" src="${esc(track.previewUrl)}" aria-label="${esc(`Прослушать фрагмент «${track.title}»`)}"></audio>`
         : '<span class="preview-unavailable">Превью недоступно</span>';
-      const slot = playerType ? `<div class="track-player-slot" id="track-player-${releaseIndex}-${trackIndex}" hidden></div>` : '';
-      return `<li class="track-row"><span class="track-index" aria-hidden="true">${track.trackNumber}</span><div class="track-body"><div class="track-head"><span class="track-title">${esc(track.title)}</span><a class="track-apple" href="${esc(track.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`Открыть «${track.title}» в Apple Music (откроется в новой вкладке)`)}">Apple Music <span aria-hidden="true">↗</span></a></div><div class="track-actions">${button}${preview}</div>${slot}</div></li>`;
+      const slot = sources.length ? `<div class="track-player-slot" id="${slotId}" hidden></div>` : '';
+      return `<li class="track-row"><span class="track-index" aria-hidden="true">${track.trackNumber}</span><div class="track-body"><div class="track-head"><span class="track-title">${esc(track.title)}</span><a class="track-apple" href="${esc(track.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`Открыть «${track.title}» в Apple Music (откроется в новой вкладке)`)}">Apple Music <span aria-hidden="true">↗</span></a></div><div class="track-actions">${buttons}${preview}</div>${slot}</div></li>`;
     }).join('');
-    const hasFullPlayback = tracks.some((track) => track.spotifyId || catalog.youtubeVideoIdForTitle(track.title));
+    const hasFullPlayback = tracks.some((track) => trackSources(track).length > 0);
     const note = hasFullPlayback
-      ? 'Полные версии играют во встроенных плеерах Spotify или официального YouTube. Фрагменты предоставлены Apple Music.'
+      ? 'Полные версии играют во встроенных плеерах Яндекс Музыки, YouTube или Spotify. Фрагменты предоставлены Apple Music.'
       : 'Доступны фрагменты из Apple Music. Полную версию можно открыть в Apple Music.';
     return `<details class="track-list" id="release-tracks-${releaseIndex}"><summary>Треки <span class="track-count">${tracks.length}</span></summary><ol class="track-rows">${rows}</ol><p class="track-note">${note}</p></details>`;
   }
@@ -226,18 +257,17 @@
     const isSaved = favorites.includes(release.url);
     const tracks = Array.isArray(release.tracks) ? release.tracks : [];
     const hasTracks = tracks.length > 0;
-    const spotifyEmbed = catalog.spotifyAlbumEmbedUrl(release.spotifyAlbumId);
-    const youtubeEmbed = catalog.youtubeEmbedUrl(release.youtubeVideoId);
-    const albumPlayerType = spotifyEmbed ? 'spotify' : youtubeEmbed ? 'youtube' : '';
+    const primary = primaryPlayer(release);
+    const hasSitePlayer = Boolean(primary && primary.type !== 'tracks');
     const fallbackLabel = `Открыть «${title}» в Apple Music (откроется в новой вкладке)`;
 
     let coverTag;
     let closeTag;
     let titleTag;
     let overlay;
-    if (albumPlayerType) {
-      const attrs = `data-album-player="${albumPlayerType}" aria-expanded="false" aria-controls="album-player-${index}"`;
-      const label = albumPlayerType === 'youtube' ? `Слушать «${title}» на сайте (YouTube)` : `Слушать «${title}» на сайте`;
+    if (hasSitePlayer) {
+      const attrs = `data-album-player="${primary.type}" aria-expanded="false" aria-controls="album-player-${index}"`;
+      const label = `Слушать «${title}» на сайте (${primary.service})`;
       coverTag = `<button type="button" class="cover-link" ${attrs} aria-label="${esc(label)}">`;
       closeTag = '</button>';
       titleTag = `<button type="button" class="release-title-button" ${attrs}>${safeTitle}</button>`;
@@ -317,10 +347,22 @@
     if (selectedFilter === 'single') return kind === 'single';
     return true;
   }
+  function searchScore(release, term) {
+    if (!term) return 0;
+    const title = catalog.displayTitle(release.title).toLocaleLowerCase('ru');
+    if (title === term) return 0;
+    if (title.startsWith(term)) return 1;
+    if (title.includes(term)) return 2;
+    if (release.artist.toLocaleLowerCase('ru').includes(term)) return 3;
+    return 4;
+  }
 
   function render() {
     const term = searchInput.value.trim().toLocaleLowerCase('ru');
-    const filtered = releases.filter((release) => matchesFilter(release) && (!term || searchableText(release).includes(term)));
+    let filtered = releases.filter((release) => matchesFilter(release) && (!term || searchableText(release).includes(term)));
+    if (term) filtered = filtered.map((release, index) => ({ release, index }))
+      .sort((a, b) => searchScore(a.release, term) - searchScore(b.release, term) || a.index - b.index)
+      .map((item) => item.release);
     const visible = expanded ? filtered : filtered.slice(0, PAGE_SIZE);
     renderedReleases = visible;
     countLine.textContent = catalog.formatReleaseCount(filtered.length);
@@ -372,6 +414,44 @@
     }
   }
 
+  function buildTrackPlayer(type, mediaId, work) {
+    if (type === 'spotify') {
+      const embed = catalog.spotifyEmbedUrl(mediaId);
+      if (embed) {
+        return {
+          type: 'spotify', src: embed, href: `https://open.spotify.com/track/${mediaId}`,
+          service: 'Spotify', work, label: `Spotify · «${work}»`, title: `Julia Wolf — «${work}» в Spotify`,
+          height: 152, allow: SPOTIFY_ALLOW,
+        };
+      }
+    } else if (type === 'youtube') {
+      const embed = catalog.youtubeEmbedUrl(mediaId);
+      if (embed) {
+        return {
+          type: 'youtube', src: embed, href: `https://www.youtube.com/watch?v=${mediaId}`,
+          service: 'YouTube', work, label: `YouTube · «${work}»`, title: `Julia Wolf — «${work}» на YouTube`,
+          height: 200, allow: YOUTUBE_ALLOW, fullscreen: true,
+        };
+      }
+    } else if (type === 'yandex') {
+      const embed = catalog.yandexTrackEmbedUrl(mediaId);
+      if (embed) {
+        return {
+          type: 'yandex', src: embed, href: `https://music.yandex.ru/track/${mediaId}`,
+          service: 'Яндекс Музыка', work, label: `Яндекс Музыка · «${work}»`, title: `Julia Wolf — «${work}» в Яндекс Музыке`,
+          height: 220, allow: SPOTIFY_ALLOW,
+        };
+      }
+    }
+    return null;
+  }
+  function firstTrackSource(release) {
+    const track = Array.isArray(release.tracks) ? release.tracks[0] : null;
+    if (!track) return null;
+    const source = trackSources(track)[0];
+    return source ? { type: source.type, id: source.id, work: catalog.displayTitle(track.title) } : null;
+  }
+
   function openAlbumPlayer(article, trigger, release) {
     const slot = article.querySelector('.album-player-slot');
     if (!slot) return;
@@ -379,25 +459,39 @@
     closePlayers();
     if (wasOpen) return;
     const title = catalog.displayTitle(release.title);
+    const type = trigger.dataset.albumPlayer;
     let player = null;
-    if (trigger.dataset.albumPlayer === 'spotify') {
+    if (type === 'yandex') {
+      const albumId = catalog.yandexAlbumIdForTitle(release.title);
+      const embed = catalog.yandexAlbumEmbedUrl(albumId);
+      if (embed) {
+        player = {
+          type: 'yandex', src: embed, href: `https://music.yandex.ru/album/${albumId}`,
+          service: 'Яндекс Музыка', work: title, label: `Яндекс Музыка · «${title}»`, title: `Julia Wolf — «${title}» в Яндекс Музыке`,
+          height: 220, allow: SPOTIFY_ALLOW,
+        };
+      }
+    } else if (type === 'spotify') {
       const embed = catalog.spotifyAlbumEmbedUrl(release.spotifyAlbumId);
       if (embed) {
         player = {
           type: 'spotify', src: embed, href: `https://open.spotify.com/album/${release.spotifyAlbumId}`,
           service: 'Spotify', work: title, label: `Spotify · «${title}»`, title: `Julia Wolf — «${title}» в Spotify`,
-          height: 352, allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
+          height: 352, allow: SPOTIFY_ALLOW,
         };
       }
-    } else {
+    } else if (type === 'youtube') {
       const embed = catalog.youtubeEmbedUrl(release.youtubeVideoId);
       if (embed) {
         player = {
           type: 'youtube', src: embed, href: `https://www.youtube.com/watch?v=${release.youtubeVideoId}`,
           service: 'YouTube', work: title, label: `YouTube · «${title}»`, title: `Julia Wolf — «${title}» на YouTube`,
-          height: 240, allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share', fullscreen: true,
+          height: 240, allow: YOUTUBE_ALLOW, fullscreen: true,
         };
       }
+    } else if (type === 'yandex-track' || type === 'youtube-track' || type === 'spotify-track') {
+      const source = firstTrackSource(release);
+      if (source) player = buildTrackPlayer(source.type, source.id, source.work);
     }
     if (!player) return;
     pausePreviews();
@@ -413,31 +507,11 @@
     const slot = body ? body.querySelector('.track-player-slot') : null;
     if (!slot) return;
     const wasOpen = !slot.hidden;
+    const wasSameButton = wasOpen && button.getAttribute('aria-expanded') === 'true';
     closePlayers();
-    if (wasOpen) return;
-    const type = button.dataset.trackPlayer;
-    const mediaId = button.dataset.mediaId || '';
+    if (wasSameButton) return;
     const work = body.querySelector('.track-title')?.textContent.trim() || 'Трек';
-    let player = null;
-    if (type === 'spotify') {
-      const embed = catalog.spotifyEmbedUrl(mediaId);
-      if (embed) {
-        player = {
-          type: 'spotify', src: embed, href: `https://open.spotify.com/track/${mediaId}`,
-          service: 'Spotify', work, label: `Spotify · «${work}»`, title: `Julia Wolf — «${work}» в Spotify`,
-          height: 152, allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
-        };
-      }
-    } else if (type === 'youtube') {
-      const embed = catalog.youtubeEmbedUrl(mediaId);
-      if (embed) {
-        player = {
-          type: 'youtube', src: embed, href: `https://www.youtube.com/watch?v=${mediaId}`,
-          service: 'YouTube', work, label: `YouTube · «${work}»`, title: `Julia Wolf — «${work}» на YouTube`,
-          height: 200, allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share', fullscreen: true,
-        };
-      }
-    }
+    const player = buildTrackPlayer(button.dataset.trackPlayer, button.dataset.mediaId || '', work);
     if (!player) return;
     pausePreviews();
     slot.innerHTML = playerMarkup(player);

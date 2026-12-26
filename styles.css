@@ -31,6 +31,8 @@
   --rose: #b84a66;
   --spotify: #1db954;
   --youtube: #b3261e;
+  --yandex: #ffcc00;
+  --yandex-ink: #241f12;
   --shadow-sm: 0 1px 2px rgba(34, 34, 32, .05), 0 8px 24px rgba(34, 34, 32, .06);
   --shadow-lg: 0 24px 60px rgba(42, 35, 80, .16);
   --container: 1160px;
@@ -149,7 +151,7 @@ p { margin-top: 0; }
   transition: color .2s ease;
 }
 .nav a:hover { color: var(--ink); }
-.top-spotify {
+.top-listen {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -166,9 +168,9 @@ p { margin-top: 0; }
   white-space: nowrap;
   transition: background .2s ease, transform .2s ease;
 }
-.top-spotify span { color: var(--lime); }
-.top-spotify:hover { background: var(--accent); transform: translateY(-1px); }
-.top-spotify:hover span { color: var(--paper); }
+.top-listen span { color: var(--lime); }
+.top-listen:hover { background: var(--accent); transform: translateY(-1px); }
+.top-listen:hover span { color: var(--paper); }
 
 /* Hero */
 .hero {
@@ -766,9 +768,9 @@ p { margin-top: 0; }
 .track-apple:hover { text-decoration-color: currentColor; }
 .track-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
   margin-top: 7px;
 }
 .track-listen-button {
@@ -788,8 +790,10 @@ p { margin-top: 0; }
 }
 .track-listen-button:hover { filter: brightness(.93); }
 .track-listen-button[data-track-player="youtube"] { background: var(--youtube); color: #fff; }
+.track-listen-button[data-track-player="yandex"] { background: var(--yandex); color: var(--yandex-ink); }
 .track-actions audio {
   display: block;
+  flex-basis: 100%;
   width: 100%;
   max-width: 280px;
   height: 32px;
@@ -823,6 +827,7 @@ p { margin-top: 0; }
 }
 .album-player-slot iframe,
 .track-player-slot iframe { display: block; width: 100%; border: 0; background: #121212; }
+iframe[src^="https://music.yandex.ru/iframe"] { background: var(--surface); border-radius: 12px; }
 .player-bar {
   display: flex;
   flex-wrap: wrap;
@@ -847,7 +852,8 @@ p { margin-top: 0; }
 .player-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--accent); }
 .player-bar.is-spotify .player-dot { background: var(--spotify); }
 .player-bar.is-youtube .player-dot { background: var(--youtube); }
-.player-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.player-bar.is-yandex .player-dot { background: var(--yandex); }
+.player-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin-left: auto; }
 .player-open {
   color: var(--accent);
   font-size: 12px;
@@ -1036,6 +1042,14 @@ p { margin-top: 0; }
   box-shadow: inset 0 0 0 1px rgba(34, 34, 32, .05);
 }
 .platform-mark svg { width: 18px; height: 18px; }
+.platform-mark.is-yandex {
+  background: var(--yandex);
+  color: var(--yandex-ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(34, 34, 32, .08);
+}
 .platform-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .platform-text b {
   color: var(--ink);
@@ -1083,13 +1097,14 @@ p { margin-top: 0; }
   white-space: nowrap;
 }
 .player-heading a:hover { color: var(--accent-deep); }
-.spotify-player {
+.player-links { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 12px; }
+.artist-player {
   display: block;
   width: 100%;
-  height: 352px;
+  height: 220px;
   border: 0;
   border-radius: 14px;
-  background: #171717;
+  background: var(--surface);
 }
 .player-note {
   margin: 10px 2px 0;
@@ -1163,7 +1178,7 @@ p { margin-top: 0; }
   .release-item.has-open-tracks > .cover-link { border-radius: 12px; }
 }
 @media (max-width: 560px) {
-  .top-spotify { display: none; }
+  .top-listen { display: none; }
   .topbar { gap: 10px; }
   .wordmark { font-size: 17px; }
   .nav { gap: 14px; }
@@ -1205,7 +1220,6 @@ p { margin-top: 0; }
   .track-head { flex-wrap: wrap; gap: 3px 8px; }
   .track-actions audio { max-width: none; }
   .player-actions { width: 100%; justify-content: space-between; }
-  .spotify-player { height: 352px; }
 }
 @media (max-width: 380px) {
   .wordmark { font-size: 16px; }
