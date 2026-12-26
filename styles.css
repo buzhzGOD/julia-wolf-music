@@ -982,6 +982,7 @@ svg { display: block; }
   .site-nav .nav-short { display: inline; }
   .wordmark { font-size: 17px; }
   .hero-inner { padding: 16px 0 18px; }
+  .hero-kicker { display: none; }
   .hero-latest { gap: 10px; padding: 10px; }
   .hero-cover { width: 56px; }
   .catalog-bar { top: 6px; margin-inline: -6px; padding: 8px; border-radius: 16px; gap: 8px; }

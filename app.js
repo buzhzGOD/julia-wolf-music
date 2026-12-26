@@ -79,6 +79,7 @@
     release: null,
     trackIndex: -1,
     playing: false,
+    started: false,
     loading: false,
     error: '',
     currentTime: 0,
@@ -356,7 +357,7 @@
     const isPlaying = isCurrent && player.playing;
     const favoriteLabel = isSaved ? `Убрать «${title}» из избранного` : `Добавить «${title}» в избранное`;
     const coverLabel = canPlay
-      ? (isPlaying ? 'Пауза' : isCurrent ? `Продолжить релиз «${title}»` : `Слушать релиз «${title}»`)
+      ? (isPlaying ? 'Пауза' : isCurrent && player.started ? `Продолжить релиз «${title}»` : `Слушать релиз «${title}»`)
       : `${isOpen ? 'Скрыть' : 'Открыть'} треки релиза «${title}»`;
     const coverAction = canPlay
       ? `data-play-release="${esc(release.url)}" aria-label="${esc(coverLabel)}"`
@@ -470,7 +471,7 @@
       const title = catalog.displayTitle(release.title);
       const isCurrent = Boolean(player.release && player.release.url === release.url);
       const isPlaying = isCurrent && player.playing;
-      button.setAttribute('aria-label', isPlaying ? 'Пауза' : isCurrent ? `Продолжить релиз «${title}»` : `Слушать релиз «${title}»`);
+      button.setAttribute('aria-label', isPlaying ? 'Пауза' : isCurrent && player.started ? `Продолжить релиз «${title}»` : `Слушать релиз «${title}»`);
       const icon = button.querySelector('.cover-play');
       const state = isPlaying ? 'pause' : 'play';
       if (icon && icon.dataset.state !== state) {
@@ -683,6 +684,7 @@
     player.currentTime = 0;
     player.duration = 30;
     player.playing = false;
+    player.started = false;
     player.loading = false;
     player.error = '';
     if (track && hasPreview(track)) {
@@ -721,6 +723,7 @@
         if (error && error.name === 'AbortError') return;
         player.playing = false;
         player.loading = false;
+        if (!audio.currentTime) player.started = false;
         player.error = error && error.name === 'NotAllowedError'
           ? 'Нажмите ▶ ещё раз, чтобы включить звук'
           : 'Не удалось включить превью';
@@ -963,6 +966,7 @@
     loadedKey = '';
     try { audio.removeAttribute('src'); audio.load(); } catch { /* Ignore audio reset errors. */ }
     player.playing = false;
+    player.started = false;
     player.loading = false;
     player.error = '';
     player.currentTime = 0;
@@ -1198,6 +1202,7 @@
   audio.addEventListener('play', () => {
     if (audio.paused) return;
     player.playing = true;
+    player.started = true;
     player.loading = audio.readyState < 3;
     player.error = '';
     syncDock();

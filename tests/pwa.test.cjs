@@ -84,6 +84,8 @@ test('covers play releases while titles and track toggles own the list panel', (
   assert.match(app, /data-play-release="\$\{esc\(release\.url\)\}"/);
   assert.match(app, /function playRelease\(release\)/);
   assert.match(app, /function syncCoverState\(\)/);
+  assert.match(app, /started: false/);
+  assert.match(app, /isCurrent && player\.started \? `Продолжить релиз/);
   assert.match(app, /function yearLabel\(value\)/);
   assert.match(app, /const PAUSE_SVG =/);
   assert.match(app, /heroPlay\.setAttribute\('aria-label'/);
@@ -108,4 +110,6 @@ test('minimal shell keeps a compact hero, sticky catalog bar and no duplicate hi
   assert.doesNotMatch(html, /hero-art|hero-star|hero-vinyl|hero-lead|hero-note|play-hint|source-note/);
   assert.match(styles, /\.catalog-bar\s*\{[^}]*position:\s*sticky/s);
   assert.doesNotMatch(styles, /\.hero-art|\.hero-star|\.hero-vinyl|\.hero-lead|\.hero-note|\.play-hint|\.source-note|\.release-artist/);
+  const mobileRules = styles.slice(styles.indexOf('@media (max-width: 640px)'), styles.indexOf('@media (max-width: 400px)'));
+  assert.match(mobileRules, /\.hero-kicker\s*\{\s*display:\s*none;\s*\}/);
 });
