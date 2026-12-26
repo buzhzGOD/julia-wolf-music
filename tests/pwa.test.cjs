@@ -53,6 +53,32 @@ test('service worker refreshes cached app files from network and falls back offl
   assert.match(pwa, /window\.location\.reload\(\)/);
 });
 
+test('redesign ships one own dock player and a shared full-version sheet', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+
+  assert.match(html, /id="player-dock"/);
+  assert.match(html, /id="full-version-sheet"/);
+  assert.match(html, /id="full-sheet-slot"/);
+  assert.doesNotMatch(html, /id="listen"|class="top-listen"|id="artist-player"/);
+  assert.doesNotMatch(html, /(?:youtube(?:-nocookie)?\.com\/embed|open\.spotify\.com\/embed)/);
+
+  assert.equal((app.match(/new Audio\(/g) || []).length, 1);
+  assert.match(app, /catalog\.fullPlaybackSource\(/);
+  assert.doesNotMatch(app, /youtube(?:-nocookie)?\.com|YouTube|ytimg/i);
+
+  assert.match(styles, /--paper:\s*#F3EFE8/i);
+  assert.match(styles, /--dock:\s*#151219/i);
+  assert.match(styles, /--lime:\s*#D8F36A/i);
+  assert.doesNotMatch(styles, /\.platform-card|\.artist-player|\.top-listen/);
+
+  assert.match(worker, /julia-wolf-shell-v9/);
+  assert.match(worker, /'\.\/app\.js'/);
+  assert.match(worker, /'\.\/styles\.css'/);
+});
+
 test('desktop shortcut uses the public URL and a portable icon name', () => {
   const shortcut = fs.readFileSync(path.join(root, 'Julia Wolf.url'), 'utf8');
   assert.match(shortcut, /URL=https:\/\/buzhzgod\.github\.io\/julia-wolf-music\//);

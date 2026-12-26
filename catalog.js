@@ -175,6 +175,43 @@
     return isYandexId(id) ? `https://music.yandex.ru/iframe/#track/${id}` : '';
   }
 
+  function fullPlaybackSource(track, release) {
+    if (!track || !release) return null;
+    const yandexTrackId = yandexTrackIdForTitle(track.title);
+    const yandexTrackUrl = yandexTrackEmbedUrl(yandexTrackId);
+    if (yandexTrackUrl) {
+      return {
+        service: 'yandex', label: 'Яндекс Музыка', type: 'track', id: yandexTrackId,
+        embedUrl: yandexTrackUrl, href: `https://music.yandex.ru/track/${yandexTrackId}`, height: 220,
+      };
+    }
+    const yandexAlbumId = yandexAlbumIdForTitle(release.title);
+    const yandexAlbumUrl = yandexAlbumEmbedUrl(yandexAlbumId);
+    if (yandexAlbumUrl) {
+      return {
+        service: 'yandex', label: 'Яндекс Музыка', type: 'album', id: yandexAlbumId,
+        embedUrl: yandexAlbumUrl, href: `https://music.yandex.ru/album/${yandexAlbumId}`, height: 220,
+      };
+    }
+    const spotifyTrackId = isSpotifyId(track.spotifyId) ? track.spotifyId : spotifyTrackIdForTitle(track.title);
+    const spotifyTrackUrl = spotifyEmbedUrl(spotifyTrackId);
+    if (spotifyTrackUrl) {
+      return {
+        service: 'spotify', label: 'Spotify', type: 'track', id: spotifyTrackId,
+        embedUrl: spotifyTrackUrl, href: `https://open.spotify.com/track/${spotifyTrackId}`, height: 152,
+      };
+    }
+    const spotifyAlbumId = spotifyAlbumIdForTitle(release.title);
+    const spotifyAlbumUrl = spotifyAlbumEmbedUrl(spotifyAlbumId);
+    if (spotifyAlbumUrl) {
+      return {
+        service: 'spotify', label: 'Spotify', type: 'album', id: spotifyAlbumId,
+        embedUrl: spotifyAlbumUrl, href: `https://open.spotify.com/album/${spotifyAlbumId}`, height: 352,
+      };
+    }
+    return null;
+  }
+
   function displayTitle(title) {
     return collapse(String(title || '').replace(/\s*-\s*(single|ep)$/i, '').replace(/[\[\]]/g, (c) => (c === '[' ? '(' : ')')));
   }
@@ -258,6 +295,7 @@
     spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle,
     youtubeEmbedUrl, youtubeVideoIdForTitle,
     yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle,
+    fullPlaybackSource,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.JuliaWolfCatalog = api;

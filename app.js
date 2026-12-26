@@ -8,11 +8,12 @@
   const PAGE_SIZE = 12;
   const APPLE_ARTIST = 'https://music.apple.com/us/artist/julia-wolf/1482698876';
   const SPOTIFY_ALLOW = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-  const YOUTUBE_ALLOW = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
   const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.7 13.4a4.6 4.6 0 0 1 0-6.6 4.8 4.8 0 0 1 6.7 0l.6.6.6-.6a4.8 4.8 0 0 1 6.7 0 4.6 4.6 0 0 1 0 6.6Z"/></svg>';
+  const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>';
 
   const catalog = window.JuliaWolfCatalog;
   const storage = window.JuliaWolfState || {};
+
   const list = document.getElementById('release-list');
   const refreshButton = document.getElementById('refresh-button');
   const statusLine = document.getElementById('update-status');
@@ -21,23 +22,72 @@
   const filterButtons = Array.from(document.querySelectorAll('.filter-button'));
   const countLine = document.getElementById('release-count');
   const showMore = document.getElementById('show-more');
+
+  const heroPlay = document.getElementById('hero-play');
   const heroCover = document.getElementById('hero-cover');
+  const heroReleaseTitle = document.getElementById('hero-release-title');
   const heroDate = document.getElementById('hero-release-date');
+
+  const dock = document.getElementById('player-dock');
+  const dockCover = document.getElementById('dock-cover');
+  const dockTrack = document.getElementById('dock-track');
+  const dockRelease = document.getElementById('dock-release');
+  const prevButton = document.getElementById('prev-button');
+  const playToggle = document.getElementById('play-toggle');
+  const nextButton = document.getElementById('next-button');
+  const seekRange = document.getElementById('seek-range');
+  const currentTimeEl = document.getElementById('current-time');
+  const totalTimeEl = document.getElementById('total-time');
+  const volumeRange = document.getElementById('volume-range');
+  const queueButton = document.getElementById('queue-button');
+  const fullButton = document.getElementById('full-version-button');
+  const fullLabel = document.getElementById('full-version-label');
+  const liveRegion = document.getElementById('player-live');
+
+  const fullSheetEl = document.getElementById('full-version-sheet');
+  const fullSheetTitle = document.getElementById('full-sheet-title');
+  const fullSheetOpen = document.getElementById('full-sheet-open');
+  const fullSheetClose = document.getElementById('full-sheet-close');
+  const fullSheetSlot = document.getElementById('full-sheet-slot');
+
+  const queueSheet = document.getElementById('queue-sheet');
+  const queueTitle = document.getElementById('queue-title');
+  const queueClose = document.getElementById('queue-close');
+  const queueList = document.getElementById('queue-list');
 
   const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const monthFormatter = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const timeFormatter = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
+  const audio = new Audio();
+  audio.preload = 'metadata';
+  audio.volume = 0.8;
+
   let releases = [];
   let renderedReleases = [];
   let favorites = [];
   let selectedFilter = 'all';
-  let expanded = false;
+  let showAll = false;
   let requestId = 0;
   let jsonpCounter = 0;
   let heroToken = 0;
-  let lastPlayerTrigger = null;
+  let openReleaseUrl = null;
+
+  const player = {
+    release: null,
+    trackIndex: -1,
+    playing: false,
+    loading: false,
+    error: '',
+    currentTime: 0,
+    duration: 30,
+  };
+  let loadedKey = '';
+  let lastDockCoverKey = '';
+  let currentFullSource = null;
+  let fullSheet = null;
+  let queueOpen = false;
 
   function esc(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -58,6 +108,57 @@
   }
   function timeLabel() { return timeFormatter.format(new Date()); }
   function kindLabel(kind) { return kind === 'single' ? 'Сингл' : kind === 'ep' ? 'EP' : 'Альбом'; }
+  function formatTime(seconds) {
+    const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  }
+  function artworkFor(url, size = 600) {
+    return typeof url === 'string' && url ? url.replace('100x100bb', `${size}x${size}bb`) : '';
+  }
+  function releaseTracks(release) {
+    return release && Array.isArray(release.tracks) ? release.tracks : [];
+  }
+  function hasPreview(track) {
+    if (!track || typeof track.previewUrl !== 'string' || !track.previewUrl) return false;
+    try {
+      const url = new URL(track.previewUrl);
+      return url.protocol === 'https:' && url.hostname === 'audio-ssl.itunes.apple.com';
+    } catch {
+      return false;
+    }
+  }
+  function playableIndexes(release) {
+    const indexes = [];
+    releaseTracks(release).forEach((track, index) => { if (hasPreview(track)) indexes.push(index); });
+    return indexes;
+  }
+  function firstPlayable(release) {
+    return releaseTracks(release).findIndex(hasPreview);
+  }
+  function currentTrack() {
+    return player.release && player.trackIndex >= 0 ? releaseTracks(player.release)[player.trackIndex] || null : null;
+  }
+  function trackKey() {
+    const track = currentTrack();
+    return track && player.release ? `${player.release.url}::${player.trackIndex}::${track.previewUrl}` : '';
+  }
+  function adjacentPlayable(direction, wrap) {
+    const tracks = releaseTracks(player.release);
+    const count = tracks.length;
+    if (!count || player.trackIndex < 0) return -1;
+    for (let step = 1; step <= count; step += 1) {
+      let index = player.trackIndex + (direction * step);
+      if (wrap) index = ((index % count) + count) % count;
+      else if (index < 0 || index >= count) return -1;
+      if (hasPreview(tracks[index])) return index;
+    }
+    return -1;
+  }
+  function announce(message) {
+    if (!message) return;
+    liveRegion.textContent = message;
+  }
+
   function readFavorites() {
     let stored = [];
     try { if (typeof storage.readFavorites === 'function') stored = storage.readFavorites(localStorage); } catch {}
@@ -156,7 +257,7 @@
           tracksByCollection.get(track.collectionId).push(track);
         }
       }
-    } catch { /* Album playback still works without the song lookup. */ }
+    } catch { /* Album data still works without the song lookup. */ }
     const albums = albumPayload.results.map((item) => (
       item && item.wrapperType === 'collection' && tracksByCollection.has(item.collectionId)
         ? { ...item, tracks: tracksByCollection.get(item.collectionId) }
@@ -172,135 +273,98 @@
     const token = ++heroToken;
     if (!release) {
       heroCover.style.backgroundImage = '';
-      heroCover.classList.add('is-missing');
+      heroCover.classList.remove('has-image');
+      heroReleaseTitle.textContent = 'Каталог пуст';
       heroDate.textContent = 'Свежие релизы';
+      heroPlay.disabled = true;
       return;
     }
-    heroCover.setAttribute('aria-label', `Обложка последнего релиза: ${catalog.displayTitle(release.title)}`);
+    heroReleaseTitle.textContent = catalog.displayTitle(release.title);
     heroDate.textContent = heroDateLabel(release.date);
+    heroPlay.disabled = firstPlayable(release) < 0;
+    heroCover.setAttribute('aria-label', `Обложка последнего релиза: ${catalog.displayTitle(release.title)}`);
     if (!release.artwork) {
       heroCover.style.backgroundImage = '';
-      heroCover.classList.add('is-missing');
+      heroCover.classList.remove('has-image');
       return;
     }
-    const artwork = release.artwork.replace('100x100bb', '600x600bb');
+    const artwork = artworkFor(release.artwork, 600);
     const probe = new Image();
     probe.onload = () => {
       if (token !== heroToken) return;
       heroCover.style.backgroundImage = `url("${artwork}")`;
-      heroCover.classList.remove('is-missing');
+      heroCover.classList.add('has-image');
     };
     probe.onerror = () => {
       if (token !== heroToken) return;
       heroCover.style.backgroundImage = '';
-      heroCover.classList.add('is-missing');
+      heroCover.classList.remove('has-image');
     };
     probe.src = artwork;
   }
 
-  function trackSources(track) {
-    const sources = [];
-    const yandexId = catalog.yandexTrackIdForTitle(track.title);
-    if (yandexId) sources.push({ type: 'yandex', id: yandexId, label: 'Яндекс Музыка' });
-    const youtubeId = catalog.youtubeVideoIdForTitle(track.title);
-    if (youtubeId) sources.push({ type: 'youtube', id: youtubeId, label: 'YouTube' });
-    if (track.spotifyId) sources.push({ type: 'spotify', id: track.spotifyId, label: 'Spotify' });
-    return sources;
-  }
-
-  function primaryPlayer(release) {
-    const tracks = Array.isArray(release.tracks) ? release.tracks : [];
-    if (catalog.yandexAlbumEmbedUrl(catalog.yandexAlbumIdForTitle(release.title))) {
-      return { type: 'yandex', service: 'Яндекс Музыка' };
+  function trackPanelContent(release) {
+    const tracks = releaseTracks(release);
+    if (!tracks.length) {
+      const spotifyAlbumId = typeof catalog.spotifyAlbumIdForTitle === 'function' ? catalog.spotifyAlbumIdForTitle(release.title) : '';
+      const albumEmbed = catalog.spotifyAlbumEmbedUrl ? catalog.spotifyAlbumEmbedUrl(spotifyAlbumId) : '';
+      const spotifyButton = albumEmbed
+        ? `<button type="button" class="empty-action is-primary" data-album-embed="${esc(albumEmbed)}" data-album-href="https://open.spotify.com/album/${esc(spotifyAlbumId)}" data-album-title="${esc(catalog.displayTitle(release.title))}">Слушать альбом в Spotify <span aria-hidden="true">↗</span></button>`
+        : '';
+      const appleLink = `<a class="empty-action" href="${esc(release.url)}" target="_blank" rel="noopener noreferrer">Открыть в Apple Music <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>`;
+      return `<div class="track-panel-head"><p class="track-panel-title">Треков пока нет</p></div>
+        <div class="empty-actions">${spotifyButton}${appleLink}</div>`;
     }
-    const hasReleaseYoutube = Boolean(catalog.youtubeEmbedUrl(release.youtubeVideoId));
-    if (tracks.length > 0) {
-      if (tracks.length === 1) {
-        const sources = trackSources(tracks[0]);
-        if (sources.some((source) => source.type === 'yandex')) return { type: 'yandex-track', service: 'Яндекс Музыка' };
-        if (hasReleaseYoutube) return { type: 'youtube', service: 'YouTube' };
-        if (sources.some((source) => source.type === 'youtube')) return { type: 'youtube-track', service: 'YouTube' };
-        return { type: 'tracks', service: '' };
-      }
-      if (hasReleaseYoutube) return { type: 'youtube', service: 'YouTube' };
-      // A Spotify album embed is often unavailable from Russia: keep Apple Music
-      // previews and every per-track source reachable from the track list.
-      return { type: 'tracks', service: '' };
-    }
-    if (catalog.spotifyAlbumEmbedUrl(release.spotifyAlbumId)) return { type: 'spotify', service: 'Spotify' };
-    return null;
-  }
-
-  function trackMarkup(release, releaseIndex, tracks) {
-    const rows = tracks.map((track, trackIndex) => {
-      const sources = trackSources(track);
-      const slotId = `track-player-${releaseIndex}-${trackIndex}`;
-      const buttons = sources.map((source) => `<button type="button" class="track-listen-button" data-track-player="${source.type}" data-media-id="${esc(source.id)}" aria-expanded="false" aria-controls="${slotId}" data-label="${esc(source.label)}">${esc(source.label)}</button>`).join('');
-      const preview = track.previewUrl
-        ? `<audio controls preload="none" src="${esc(track.previewUrl)}" aria-label="${esc(`Прослушать фрагмент «${track.title}»`)}"></audio>`
-        : '<span class="preview-unavailable">Превью недоступно</span>';
-      const slot = sources.length ? `<div class="track-player-slot" id="${slotId}" hidden></div>` : '';
-      return `<li class="track-row"><span class="track-index" aria-hidden="true">${track.trackNumber}</span><div class="track-body"><div class="track-head"><span class="track-title">${esc(track.title)}</span><a class="track-apple" href="${esc(track.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`Открыть «${track.title}» в Apple Music (откроется в новой вкладке)`)}">Apple Music <span aria-hidden="true">↗</span></a></div><div class="track-actions">${buttons}${preview}</div>${slot}</div></li>`;
+    const rows = tracks.map((track, index) => {
+      const available = hasPreview(track);
+      const num = String(track.trackNumber || index + 1).padStart(2, '0');
+      return `<li><button type="button" class="track-row${available ? '' : ' is-unavailable'}" data-track-index="${index}" aria-current="false" ${available ? '' : 'disabled'}>
+        <span class="track-num">${num}</span>
+        <span class="track-name">${esc(track.title)}</span>
+        <span class="track-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        ${available ? '' : '<span class="sr-only">Превью недоступно</span>'}
+      </button></li>`;
     }).join('');
-    const hasFullPlayback = tracks.some((track) => trackSources(track).length > 0);
-    const note = hasFullPlayback
-      ? 'Полные версии играют во встроенных плеерах Яндекс Музыки, YouTube или Spotify. Фрагменты предоставлены Apple Music.'
-      : 'Доступны фрагменты из Apple Music. Полную версию можно открыть в Apple Music.';
-    return `<details class="track-list" id="release-tracks-${releaseIndex}"><summary>Треки <span class="track-count">${tracks.length}</span></summary><ol class="track-rows">${rows}</ol><p class="track-note">${note}</p></details>`;
+    return `<div class="track-panel-head">
+        <p class="track-panel-title">Треки · ${tracks.length}</p>
+        <p class="track-panel-note">Превью 30 секунд · Apple Music</p>
+      </div>
+      <ol class="track-list">${rows}</ol>`;
   }
 
   function releaseCard(release, index) {
     const title = catalog.displayTitle(release.title);
     const kind = catalog.releaseKind(release.title);
-    const safeTitle = esc(title);
-    const safeUrl = esc(release.url);
+    const tracks = releaseTracks(release);
     const isSaved = favorites.includes(release.url);
-    const tracks = Array.isArray(release.tracks) ? release.tracks : [];
-    const hasTracks = tracks.length > 0;
-    const primary = primaryPlayer(release);
-    const hasSitePlayer = Boolean(primary && primary.type !== 'tracks');
-    const fallbackLabel = `Открыть «${title}» в Apple Music (откроется в новой вкладке)`;
-
-    let coverTag;
-    let closeTag;
-    let titleTag;
-    let overlay;
-    if (hasSitePlayer) {
-      const attrs = `data-album-player="${primary.type}" aria-expanded="false" aria-controls="album-player-${index}"`;
-      const label = `Слушать «${title}» на сайте (${primary.service})`;
-      coverTag = `<button type="button" class="cover-link" ${attrs} aria-label="${esc(label)}">`;
-      closeTag = '</button>';
-      titleTag = `<button type="button" class="release-title-button" ${attrs}>${safeTitle}</button>`;
-      overlay = '▶ Слушать';
-    } else if (hasTracks) {
-      const attrs = `data-open-tracks aria-expanded="false" aria-controls="release-tracks-${index}"`;
-      coverTag = `<button type="button" class="cover-link" ${attrs} aria-label="${esc(`Показать треки «${title}» на сайте`)}">`;
-      closeTag = '</button>';
-      titleTag = `<button type="button" class="release-title-button" ${attrs}>${safeTitle}</button>`;
-      overlay = '▶ Треки';
-    } else {
-      coverTag = `<a class="cover-link" href="${safeUrl}" target="_blank" rel="noopener noreferrer" aria-label="${esc(fallbackLabel)}">`;
-      closeTag = '</a>';
-      titleTag = `<a class="release-title-button" href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeTitle}</a>`;
-      overlay = 'Apple Music ↗';
-    }
-
+    const isOpen = openReleaseUrl === release.url;
+    const isCurrent = Boolean(player.release && player.release.url === release.url);
     const artwork = release.artwork
-      ? `<img src="${esc(release.artwork.replace('100x100bb', '600x600bb'))}" alt="" width="600" height="600" loading="lazy" decoding="async">`
-      : '<span class="cover-fallback" aria-hidden="true"><span>JW</span></span>';
+      ? `<img src="${esc(artworkFor(release.artwork, 600))}" alt="" width="600" height="600" loading="lazy" decoding="async">`
+      : '';
+    const panelId = `release-panel-${index}`;
+    const favoriteLabel = isSaved ? `Убрать «${title}» из избранного` : `Добавить «${title}» в избранное`;
+    const toggleLabel = isOpen ? 'Скрыть треки' : (tracks.length ? `Треки · ${tracks.length}` : 'Треков пока нет');
     const date = release.date
       ? `<time datetime="${esc(release.date)}">${esc(dateLabel(release.date))}</time>`
       : '<span>Дата не указана</span>';
-    const favoriteLabel = isSaved ? `Убрать «${title}» из избранного` : `Добавить «${title}» в избранное`;
-    const favoriteTitle = isSaved ? 'Убрать из избранного' : 'В избранное';
 
-    return `<article class="release-item" data-index="${index}">
-      ${coverTag}${artwork}<span class="cover-play" aria-hidden="true">${overlay}</span>${closeTag}
-      <div class="release-meta"><span class="release-kind">${kindLabel(kind)}</span>${date}</div>
-      <div class="release-title-row"><h3>${titleTag}</h3><button type="button" class="favorite-button${isSaved ? ' is-saved' : ''}" data-favorite="${safeUrl}" aria-pressed="${isSaved}" aria-label="${esc(favoriteLabel)}" title="${favoriteTitle}">${HEART_SVG}</button></div>
-      <div class="release-byline"><p>${esc(release.artist)}</p><a class="apple-link" href="${safeUrl}" target="_blank" rel="noopener noreferrer" aria-label="${esc(fallbackLabel)}">Apple Music <span aria-hidden="true">↗</span></a></div>
-      ${hasTracks ? trackMarkup(release, index, tracks) : ''}
-      <div class="album-player-slot" id="album-player-${index}" hidden></div>
+    return `<article class="release-card${isOpen ? ' is-open' : ''}${isCurrent ? ' is-current-release' : ''}" data-release-url="${esc(release.url)}">
+      <div class="release-main">
+      <button type="button" class="cover-button${artwork ? ' has-image' : ''}" data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}" aria-label="${isOpen ? 'Скрыть треки' : 'Открыть треки'} релиза «${esc(title)}»">
+        ${artwork}
+        <span class="cover-fallback" aria-hidden="true"><span>JW</span></span>
+        <span class="cover-play" aria-hidden="true">${PLAY_SVG}</span>
+      </button>
+      <div class="release-meta">
+        <button type="button" class="release-title-button" data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}" title="Открыть треки релиза">${esc(title)}</button>
+        <button type="button" class="favorite-button${isSaved ? ' is-saved' : ''}" data-favorite="${esc(release.url)}" aria-pressed="${isSaved}" aria-label="${esc(favoriteLabel)}" title="${isSaved ? 'Убрать из избранного' : 'В избранное'}">${HEART_SVG}</button>
+        <p class="release-artist">${esc(release.artist)}</p>
+        <p class="release-sub"><span>${esc(kindLabel(kind))}</span><span class="dot" aria-hidden="true"></span>${date}</p>
+        <button type="button" class="track-toggle" data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}">${esc(toggleLabel)}</button>
+      </div>
+      </div>
+      <div class="track-panel" id="${panelId}"${isOpen ? '' : ' hidden'}>${isOpen ? trackPanelContent(release) : ''}</div>
     </article>`;
   }
 
@@ -328,17 +392,17 @@
   }
 
   function renderSkeleton() {
-    list.innerHTML = Array.from({ length: 8 }, () => '<div class="release-skeleton" aria-hidden="true"><div class="skeleton-cover"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>').join('');
+    list.innerHTML = Array.from({ length: 8 }, () => '<div class="skeleton-card" aria-hidden="true"><div class="sk-cover"></div><div class="sk-line"></div><div class="sk-line is-short"></div></div>').join('');
   }
   function renderLoadError() {
     renderedReleases = [];
     countLine.textContent = '';
     showMore.hidden = true;
-    list.innerHTML = `<div class="empty-state"><p>Не удалось загрузить каталог. Проверьте соединение и попробуйте ещё раз — или откройте релизы в Apple Music.</p><div class="empty-actions"><button type="button" class="empty-action" data-retry-catalog>Повторить</button><a class="empty-action" href="${APPLE_ARTIST}" target="_blank" rel="noopener noreferrer">Apple Music <span aria-hidden="true">↗</span></a></div></div>`;
+    list.innerHTML = `<div class="empty-state"><p>Не удалось загрузить каталог. Проверьте соединение и попробуйте ещё раз — или откройте релизы в Apple Music.</p><div class="empty-actions"><button type="button" class="empty-action is-primary" data-retry-catalog>Повторить</button><a class="empty-action" href="${APPLE_ARTIST}" target="_blank" rel="noopener noreferrer">Apple Music <span aria-hidden="true">↗</span></a></div></div>`;
   }
 
   function searchableText(release) {
-    return `${catalog.displayTitle(release.title)} ${release.artist} ${(release.tracks || []).map((track) => track.title).join(' ')}`.toLocaleLowerCase('ru');
+    return `${catalog.displayTitle(release.title)} ${release.artist} ${releaseTracks(release).map((track) => track.title).join(' ')}`.toLocaleLowerCase('ru');
   }
   function matchesFilter(release) {
     if (selectedFilter === 'favorite') return favorites.includes(release.url);
@@ -357,19 +421,50 @@
     return 4;
   }
 
+  function releaseByUrl(url) {
+    return releases.find((release) => release.url === url) || null;
+  }
+
+  function syncTrackState() {
+    list.querySelectorAll('.release-card').forEach((card) => {
+      card.classList.toggle('is-current-release', Boolean(player.release && card.dataset.releaseUrl === player.release.url));
+    });
+    list.querySelectorAll('.track-row').forEach((row) => {
+      const card = row.closest('.release-card');
+      const index = Number(row.dataset.trackIndex);
+      const isCurrent = Boolean(card && player.release && card.dataset.releaseUrl === player.release.url && index === player.trackIndex);
+      row.classList.toggle('is-current', isCurrent);
+      row.classList.toggle('is-playing', isCurrent && player.playing);
+      row.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+    });
+    queueList.querySelectorAll('[data-queue-index]').forEach((button) => {
+      const index = Number(button.dataset.queueIndex);
+      const isCurrent = Boolean(player.release && index === player.trackIndex);
+      button.classList.toggle('is-current', isCurrent);
+      button.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+    });
+  }
+
   function render() {
     const term = searchInput.value.trim().toLocaleLowerCase('ru');
     let filtered = releases.filter((release) => matchesFilter(release) && (!term || searchableText(release).includes(term)));
-    if (term) filtered = filtered.map((release, index) => ({ release, index }))
-      .sort((a, b) => searchScore(a.release, term) - searchScore(b.release, term) || a.index - b.index)
-      .map((item) => item.release);
-    const visible = expanded ? filtered : filtered.slice(0, PAGE_SIZE);
+    if (term) {
+      filtered = filtered.map((release, index) => ({ release, index }))
+        .sort((a, b) => searchScore(a.release, term) - searchScore(b.release, term) || a.index - b.index)
+        .map((item) => item.release);
+    }
+    if (openReleaseUrl && !filtered.some((release) => release.url === openReleaseUrl)) {
+      if (fullSheet && fullSheet.trigger && !fullSheet.trigger.isConnected) closeFullSheet({ restoreFocus: false });
+      openReleaseUrl = null;
+    }
+    const visible = showAll ? filtered : filtered.slice(0, PAGE_SIZE);
     renderedReleases = visible;
     countLine.textContent = catalog.formatReleaseCount(filtered.length);
     showMore.hidden = filtered.length <= PAGE_SIZE;
-    showMore.textContent = expanded ? 'Свернуть список' : `Показать все релизы (${filtered.length})`;
+    showMore.textContent = showAll ? 'Свернуть список' : `Показать все релизы (${filtered.length})`;
     list.innerHTML = visible.length ? visible.map(releaseCard).join('') : emptyStateMarkup(term);
     list.setAttribute('aria-busy', 'false');
+    syncTrackState();
   }
 
   function syncFilterButtons() {
@@ -380,184 +475,460 @@
     });
   }
 
-  function playerMarkup(player) {
-    const openLabel = `Открыть «${player.work}» в ${player.service} (откроется в новой вкладке)`;
-    return `<div class="player-bar is-${player.type}"><span class="player-label"><span class="player-dot" aria-hidden="true"></span><span>${esc(player.label)}</span></span><span class="player-actions"><a class="player-open" href="${esc(player.href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(openLabel)}">${player.service} <span aria-hidden="true">↗</span></a><button type="button" class="player-close" data-close-player aria-label="Закрыть плеер">Закрыть</button></span></div><iframe src="${esc(player.src)}" title="${esc(player.title)}" width="100%" height="${player.height}" style="height:${player.height}px" allow="${esc(player.allow)}"${player.fullscreen ? ' allowfullscreen' : ''} referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  /* ---------- Own preview player ---------- */
+
+  function updateMediaMetadata(track, release) {
+    if (!('mediaSession' in navigator) || typeof window.MediaMetadata !== 'function') return;
+    try {
+      if (!track || !release) {
+        navigator.mediaSession.metadata = null;
+        return;
+      }
+      const artwork = release.artwork
+        ? [{ src: artworkFor(release.artwork, 512), sizes: '512x512', type: 'image/jpeg' }]
+        : [];
+      navigator.mediaSession.metadata = new window.MediaMetadata({
+        title: track.title,
+        artist: track.artist || release.artist || 'Julia Wolf',
+        album: catalog.displayTitle(release.title),
+        artwork,
+      });
+    } catch { /* Media Session metadata is optional. */ }
   }
-  function pausePreviews(except) {
-    list.querySelectorAll('audio').forEach((audio) => {
-      if (audio !== except && !audio.paused) audio.pause();
-    });
+  function updateMediaPlaybackState() {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState = player.playing ? 'playing' : 'paused';
+    } catch { /* Optional. */ }
   }
-  function setAlbumExpanded(article, isOpen) {
-    const slot = article.querySelector('.album-player-slot');
-    article.classList.toggle('is-expanded', isOpen && Boolean(slot && !slot.hidden));
-    article.querySelectorAll('[data-album-player]').forEach((button) => button.setAttribute('aria-expanded', String(isOpen)));
-  }
-  function closePlayers({ restoreFocus = false } = {}) {
-    let hadOpenPlayer = false;
-    list.querySelectorAll('.album-player-slot, .track-player-slot').forEach((slot) => {
-      if (!slot.hidden) hadOpenPlayer = true;
-      slot.hidden = true;
-      slot.replaceChildren();
-    });
-    list.querySelectorAll('.release-item.is-expanded').forEach((article) => article.classList.remove('is-expanded'));
-    list.querySelectorAll('[data-album-player]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
-    list.querySelectorAll('[data-track-player]').forEach((button) => {
-      button.setAttribute('aria-expanded', 'false');
-      if (button.dataset.label) button.textContent = button.dataset.label;
-    });
-    if (hadOpenPlayer) {
-      const previousTrigger = lastPlayerTrigger;
-      lastPlayerTrigger = null;
-      if (restoreFocus && previousTrigger && previousTrigger.isConnected) previousTrigger.focus({ preventScroll: true });
+  function setupMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    const handlers = {
+      play: () => playAudio(),
+      pause: () => pausePreview(),
+      previoustrack: () => stepTrack(-1),
+      nexttrack: () => stepTrack(1),
+      seekto: (details) => { if (details && typeof details.seekTime === 'number') seekTo(details.seekTime); },
+      stop: () => pausePreview(),
+    };
+    for (const [action, handler] of Object.entries(handlers)) {
+      try { navigator.mediaSession.setActionHandler(action, handler); } catch { /* Unsupported action. */ }
     }
   }
 
-  function buildTrackPlayer(type, mediaId, work) {
-    if (type === 'spotify') {
-      const embed = catalog.spotifyEmbedUrl(mediaId);
-      if (embed) {
-        return {
-          type: 'spotify', src: embed, href: `https://open.spotify.com/track/${mediaId}`,
-          service: 'Spotify', work, label: `Spotify · «${work}»`, title: `Julia Wolf — «${work}» в Spotify`,
-          height: 152, allow: SPOTIFY_ALLOW,
-        };
-      }
-    } else if (type === 'youtube') {
-      const embed = catalog.youtubeEmbedUrl(mediaId);
-      if (embed) {
-        return {
-          type: 'youtube', src: embed, href: `https://www.youtube.com/watch?v=${mediaId}`,
-          service: 'YouTube', work, label: `YouTube · «${work}»`, title: `Julia Wolf — «${work}» на YouTube`,
-          height: 200, allow: YOUTUBE_ALLOW, fullscreen: true,
-        };
-      }
-    } else if (type === 'yandex') {
-      const embed = catalog.yandexTrackEmbedUrl(mediaId);
-      if (embed) {
-        return {
-          type: 'yandex', src: embed, href: `https://music.yandex.ru/track/${mediaId}`,
-          service: 'Яндекс Музыка', work, label: `Яндекс Музыка · «${work}»`, title: `Julia Wolf — «${work}» в Яндекс Музыке`,
-          height: 220, allow: SPOTIFY_ALLOW,
-        };
-      }
+  function renderDockCover(release) {
+    const key = release ? `${release.url}|${release.artwork || ''}` : '';
+    if (key === lastDockCoverKey) return;
+    lastDockCoverKey = key;
+    if (!release) {
+      dockCover.classList.remove('has-image');
+      dockCover.innerHTML = '<span aria-hidden="true">JW</span>';
+      return;
     }
-    return null;
-  }
-  function firstTrackSource(release) {
-    const track = Array.isArray(release.tracks) ? release.tracks[0] : null;
-    if (!track) return null;
-    const source = trackSources(track)[0];
-    return source ? { type: source.type, id: source.id, work: catalog.displayTitle(track.title) } : null;
+    dockCover.setAttribute('aria-label', `Обложка: ${catalog.displayTitle(release.title)}`);
+    if (!release.artwork) {
+      dockCover.classList.remove('has-image');
+      dockCover.innerHTML = '<span aria-hidden="true">JW</span>';
+      return;
+    }
+    dockCover.classList.add('has-image');
+    dockCover.innerHTML = `<img src="${esc(artworkFor(release.artwork, 200))}" alt="" width="200" height="200" decoding="async">`;
+    const image = dockCover.querySelector('img');
+    if (image) {
+      image.addEventListener('error', () => {
+        if (lastDockCoverKey !== key) return;
+        dockCover.classList.remove('has-image');
+        dockCover.innerHTML = '<span aria-hidden="true">JW</span>';
+      });
+    }
   }
 
-  function openAlbumPlayer(article, trigger, release) {
-    const slot = article.querySelector('.album-player-slot');
-    if (!slot) return;
-    const wasOpen = !slot.hidden;
-    closePlayers();
-    if (wasOpen) return;
+  function renderFullButton() {
+    const track = currentTrack();
+    const release = player.release;
+    const source = track && release ? catalog.fullPlaybackSource(track, release) : null;
+    currentFullSource = source;
+    fullButton.hidden = !source;
+    if (!source) {
+      fullButton.classList.remove('is-spotify');
+      fullButton.setAttribute('aria-expanded', 'false');
+      fullButton.removeAttribute('aria-label');
+      fullLabel.textContent = 'Полная версия';
+      return;
+    }
+    fullLabel.textContent = source.label;
+    fullButton.classList.toggle('is-spotify', source.service === 'spotify');
+    fullButton.setAttribute('aria-expanded', String(Boolean(fullSheet && fullSheet.trigger === fullButton)));
+    fullButton.setAttribute('aria-label', `${source.label}: полная версия трека «${track.title}»`);
+  }
+
+  function syncQueueButton() {
+    queueButton.setAttribute('aria-expanded', String(queueOpen));
+    queueButton.setAttribute('aria-pressed', String(queueOpen));
+  }
+
+  function syncDock() {
+    const track = currentTrack();
+    const release = player.release;
+    if (!release) {
+      dock.hidden = true;
+      return;
+    }
+    dock.hidden = false;
+    const playable = Boolean(track && hasPreview(track));
+    const key = trackKey();
+    const loaded = playable && loadedKey === key;
+    let state = 'paused';
+    if (player.error) state = 'error';
+    else if (player.loading) state = 'loading';
+    else if (player.playing) state = 'playing';
+    dock.dataset.state = state;
+    playToggle.dataset.state = state;
+
+    renderDockCover(release);
+    dockTrack.textContent = track ? track.title : 'Трек не выбран';
+    const releaseLine = catalog.displayTitle(release.title);
+    dockRelease.textContent = player.error || releaseLine;
+
+    const playableCount = playableIndexes(release).length;
+    prevButton.disabled = playableCount < 2;
+    nextButton.disabled = playableCount < 2;
+    playToggle.disabled = !playable;
+    playToggle.setAttribute('aria-pressed', String(player.playing));
+    playToggle.setAttribute('aria-label', !playable
+      ? 'Превью недоступно'
+      : state === 'loading'
+        ? 'Загрузка превью'
+        : state === 'playing'
+          ? 'Пауза'
+          : state === 'error'
+            ? 'Повторить превью'
+            : 'Воспроизвести превью');
+    queueButton.disabled = releaseTracks(release).length === 0;
+    seekRange.disabled = !playable || !loaded;
+
+    const nextIndex = adjacentPlayable(1, true);
+    const prevIndex = adjacentPlayable(-1, true);
+    prevButton.setAttribute('aria-label', prevButton.disabled ? 'Предыдущий трек' : `Предыдущий трек: ${releaseTracks(release)[prevIndex]?.title || ''}`);
+    nextButton.setAttribute('aria-label', nextButton.disabled ? 'Следующий трек' : `Следующий трек: ${releaseTracks(release)[nextIndex]?.title || ''}`);
+
+    renderFullButton();
+    syncQueueButton();
+    updateProgress();
+    updateMediaPlaybackState();
+    syncTrackState();
+  }
+
+  function updateProgress() {
+    const track = currentTrack();
+    const available = Boolean(track && hasPreview(track));
+    const loaded = available && loadedKey === trackKey();
+    const metaDuration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const duration = loaded && metaDuration ? metaDuration : (player.duration > 0 ? player.duration : 30);
+    const rawCurrent = loaded ? audio.currentTime || 0 : player.currentTime || 0;
+    const current = available ? Math.min(Math.max(rawCurrent, 0), duration) : 0;
+
+    currentTimeEl.textContent = formatTime(current);
+    totalTimeEl.textContent = formatTime(duration);
+    seekRange.max = String(duration);
+    seekRange.value = String(current);
+    seekRange.style.setProperty('--fill', `${duration > 0 ? Math.min(100, (current / duration) * 100) : 0}%`);
+    seekRange.setAttribute('aria-valuetext', `${formatTime(current)} из ${formatTime(duration)}`);
+
+    const volume = Number.isFinite(audio.volume) ? audio.volume : 0.8;
+    volumeRange.value = String(volume);
+    volumeRange.style.setProperty('--fill', `${Math.round(volume * 100)}%`);
+  }
+
+  function loadTrack() {
+    audio.pause();
+    const track = currentTrack();
+    const key = trackKey();
+    loadedKey = '';
+    player.currentTime = 0;
+    player.duration = 30;
+    player.playing = false;
+    player.loading = false;
+    player.error = '';
+    if (track && hasPreview(track)) {
+      loadedKey = key;
+      audio.src = track.previewUrl;
+      audio.load();
+    } else {
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    updateMediaMetadata(track, player.release);
+    syncDock();
+  }
+
+  function playAudio() {
+    const track = currentTrack();
+    if (!track || !hasPreview(track)) return;
+    if (fullSheet) closeFullSheet({ restoreFocus: false });
+    const key = trackKey();
+    if (player.error || loadedKey !== key) loadTrack();
+    player.error = '';
+    if (!audio.paused && !audio.ended) {
+      player.playing = true;
+      player.loading = false;
+      syncDock();
+      return;
+    }
+    player.loading = true;
+    syncDock();
+    const expected = track.previewUrl;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch((error) => {
+        const active = currentTrack();
+        if (!active || active.previewUrl !== expected) return;
+        if (error && error.name === 'AbortError') return;
+        player.playing = false;
+        player.loading = false;
+        player.error = error && error.name === 'NotAllowedError'
+          ? 'Нажмите ▶ ещё раз, чтобы включить звук'
+          : 'Не удалось включить превью';
+        syncDock();
+        announce(player.error);
+      });
+    }
+  }
+
+  function pausePreview() {
+    if (!audio.paused) audio.pause();
+    player.playing = false;
+    player.loading = false;
+    syncDock();
+  }
+
+  function playTrackFromRelease(release, index) {
+    const track = releaseTracks(release)[index];
+    if (!release || !track || !hasPreview(track)) return false;
+    closeFullSheet({ restoreFocus: false });
+    closeQueue({ restoreFocus: false });
+    const key = `${release.url}::${index}::${track.previewUrl}`;
+    const sameTrack = player.release && player.release.url === release.url && player.trackIndex === index && loadedKey === key;
+    player.release = release;
+    player.trackIndex = index;
+    if (!sameTrack || player.error) {
+      loadTrack();
+      announce(`Трек: ${track.title}`);
+    } else {
+      player.error = '';
+      syncDock();
+    }
+    playAudio();
+    return true;
+  }
+
+  function nonzeroPlayableCount() {
+    return playableIndexes(player.release).length;
+  }
+
+  function stepTrack(direction) {
+    if (!player.release || nonzeroPlayableCount() < 2) return;
+    const index = adjacentPlayable(direction, true);
+    if (index < 0) return;
+    playTrackFromRelease(player.release, index);
+  }
+
+  function handleEnded() {
+    const nextIndex = adjacentPlayable(1, false);
+    if (nextIndex >= 0) {
+      player.trackIndex = nextIndex;
+      const nextTrack = currentTrack();
+      loadTrack();
+      announce(`Далее: ${nextTrack ? nextTrack.title : ''}`);
+      playAudio();
+      return;
+    }
+    player.playing = false;
+    player.loading = false;
+    player.currentTime = 0;
+    try { audio.currentTime = 0; } catch { /* Ignore ended media reset issues. */ }
+    syncDock();
+    announce('Очередь превью завершена');
+  }
+
+  function seekTo(seconds) {
+    const track = currentTrack();
+    if (!track || !hasPreview(track)) return;
+    const loaded = loadedKey === trackKey();
+    if (!loaded) return;
+    const target = Math.max(0, Number(seconds) || 0);
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
+    const clamped = Math.min(target, duration);
+    try { audio.currentTime = clamped; } catch { return; }
+    player.currentTime = clamped;
+    updateProgress();
+  }
+
+  /* ---------- Full-version sheet and queue ---------- */
+
+  function buildQueueMarkup() {
+    const tracks = releaseTracks(player.release);
+    return tracks.map((track, index) => {
+      const available = hasPreview(track);
+      const num = String(track.trackNumber || index + 1).padStart(2, '0');
+      return `<li class="queue-item"><button type="button" class="queue-track${available ? '' : ' is-unavailable'}" data-queue-index="${index}" aria-current="false" ${available ? '' : 'disabled'}>
+        <span class="track-num">${num}</span>
+        <span class="track-name">${esc(track.title)}</span>
+        <span class="queue-mark">${available ? '30 сек' : 'нет превью'}</span>
+      </button></li>`;
+    }).join('');
+  }
+
+  function renderQueueContent() {
+    queueTitle.textContent = player.release ? `Очередь · ${catalog.displayTitle(player.release.title)}` : 'Очередь';
+    queueList.innerHTML = buildQueueMarkup();
+  }
+
+  function openQueue() {
+    if (!player.release || queueOpen) return;
+    if (fullSheet) closeFullSheet({ restoreFocus: false });
+    if (!releaseTracks(player.release).length) return;
+    renderQueueContent();
+    queueOpen = true;
+    queueSheet.hidden = false;
+    syncDock();
+  }
+
+  function closeQueue({ restoreFocus = false } = {}) {
+    if (!queueOpen) {
+      syncQueueButton();
+      return;
+    }
+    queueOpen = false;
+    queueSheet.hidden = true;
+    syncDock();
+    if (restoreFocus) queueButton.focus({ preventScroll: true });
+  }
+
+  function openFullSheet(source, title, trigger) {
+    if (!source || !source.embedUrl) return;
+    pausePreview();
+    closeQueue({ restoreFocus: false });
+    fullSheet = { source, title, trigger: trigger || null };
+    fullSheetTitle.textContent = `${source.label} · «${title}»`;
+    fullSheetOpen.href = source.href;
+    fullSheetOpen.innerHTML = `Открыть в ${esc(source.label)} <span aria-hidden="true">↗</span>`;
+    fullSheetOpen.setAttribute('aria-label', `Открыть «${title}» в ${source.label} (откроется в новой вкладке)`);
+
+    fullSheetSlot.replaceChildren();
+    const iframe = document.createElement('iframe');
+    iframe.src = source.embedUrl;
+    iframe.title = `${source.label}: ${title}`;
+    iframe.width = '100%';
+    iframe.height = String(source.height);
+    iframe.style.height = `${source.height}px`;
+    iframe.loading = 'eager';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    if (source.service === 'spotify') {
+      iframe.allow = SPOTIFY_ALLOW;
+      iframe.allowFullscreen = true;
+    } else {
+      iframe.allow = 'autoplay; encrypted-media; fullscreen';
+    }
+    fullSheetSlot.appendChild(iframe);
+    fullSheetEl.hidden = false;
+    syncDock();
+    announce(`Открыт полный плеер: ${source.label}`);
+  }
+
+  function closeFullSheet({ restoreFocus = false } = {}) {
+    if (!fullSheet && fullSheetEl.hidden) return;
+    const trigger = fullSheet ? fullSheet.trigger : null;
+    fullSheet = null;
+    fullSheetSlot.replaceChildren();
+    fullSheetEl.hidden = true;
+    syncDock();
+    if (restoreFocus) {
+      const target = trigger && trigger.isConnected && !trigger.hidden ? trigger : fullButton;
+      if (target && !target.hidden && !target.disabled) target.focus({ preventScroll: true });
+    }
+  }
+
+  function syncPanelTriggerLabels(card, release, open) {
     const title = catalog.displayTitle(release.title);
-    const type = trigger.dataset.albumPlayer;
-    let player = null;
-    if (type === 'yandex') {
-      const albumId = catalog.yandexAlbumIdForTitle(release.title);
-      const embed = catalog.yandexAlbumEmbedUrl(albumId);
-      if (embed) {
-        player = {
-          type: 'yandex', src: embed, href: `https://music.yandex.ru/album/${albumId}`,
-          service: 'Яндекс Музыка', work: title, label: `Яндекс Музыка · «${title}»`, title: `Julia Wolf — «${title}» в Яндекс Музыке`,
-          height: 220, allow: SPOTIFY_ALLOW,
-        };
-      }
-    } else if (type === 'spotify') {
-      const embed = catalog.spotifyAlbumEmbedUrl(release.spotifyAlbumId);
-      if (embed) {
-        player = {
-          type: 'spotify', src: embed, href: `https://open.spotify.com/album/${release.spotifyAlbumId}`,
-          service: 'Spotify', work: title, label: `Spotify · «${title}»`, title: `Julia Wolf — «${title}» в Spotify`,
-          height: 352, allow: SPOTIFY_ALLOW,
-        };
-      }
-    } else if (type === 'youtube') {
-      const embed = catalog.youtubeEmbedUrl(release.youtubeVideoId);
-      if (embed) {
-        player = {
-          type: 'youtube', src: embed, href: `https://www.youtube.com/watch?v=${release.youtubeVideoId}`,
-          service: 'YouTube', work: title, label: `YouTube · «${title}»`, title: `Julia Wolf — «${title}» на YouTube`,
-          height: 240, allow: YOUTUBE_ALLOW, fullscreen: true,
-        };
-      }
-    } else if (type === 'yandex-track' || type === 'youtube-track' || type === 'spotify-track') {
-      const source = firstTrackSource(release);
-      if (source) player = buildTrackPlayer(source.type, source.id, source.work);
+    const cover = card.querySelector('.cover-button');
+    if (cover) cover.setAttribute('aria-label', `${open ? 'Скрыть' : 'Открыть'} треки релиза «${title}»`);
+    const toggle = card.querySelector('.track-toggle');
+    if (toggle) {
+      const count = releaseTracks(release).length;
+      toggle.textContent = open ? 'Свернуть' : count ? `Треки · ${count}` : 'Треков пока нет';
     }
-    if (!player) return;
-    pausePreviews();
-    slot.innerHTML = playerMarkup(player);
-    slot.hidden = false;
-    lastPlayerTrigger = trigger;
-    setAlbumExpanded(article, true);
-    scrollToElement(slot);
   }
 
-  function openTrackPlayer(button) {
-    const body = button.closest('.track-body');
-    const slot = body ? body.querySelector('.track-player-slot') : null;
-    if (!slot) return;
-    const wasOpen = !slot.hidden;
-    const wasSameButton = wasOpen && button.getAttribute('aria-expanded') === 'true';
-    closePlayers();
-    if (wasSameButton) return;
-    const work = body.querySelector('.track-title')?.textContent.trim() || 'Трек';
-    const player = buildTrackPlayer(button.dataset.trackPlayer, button.dataset.mediaId || '', work);
-    if (!player) return;
-    pausePreviews();
-    slot.innerHTML = playerMarkup(player);
-    slot.hidden = false;
-    button.setAttribute('aria-expanded', 'true');
-    button.textContent = 'Скрыть плеер';
-    lastPlayerTrigger = button;
-    scrollToElement(slot);
+  function toggleReleasePanel(card, release) {
+    const wasOpen = card.classList.contains('is-open');
+    if (wasOpen) {
+      card.classList.remove('is-open');
+      const panel = card.querySelector('.track-panel');
+      if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+      card.querySelectorAll('[data-toggle-release]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+      syncPanelTriggerLabels(card, release, false);
+      if (openReleaseUrl === release.url) openReleaseUrl = null;
+      if (fullSheet && fullSheet.trigger && card.contains(fullSheet.trigger)) closeFullSheet({ restoreFocus: false });
+      return;
+    }
+    list.querySelectorAll('.release-card.is-open').forEach((other) => {
+      const otherRelease = releaseByUrl(other.dataset.releaseUrl);
+      other.classList.remove('is-open');
+      const otherPanel = other.querySelector('.track-panel');
+      if (otherPanel) { otherPanel.hidden = true; otherPanel.innerHTML = ''; }
+      other.querySelectorAll('[data-toggle-release]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+      if (otherRelease) syncPanelTriggerLabels(other, otherRelease, false);
+      if (fullSheet && fullSheet.trigger && other.contains(fullSheet.trigger)) closeFullSheet({ restoreFocus: false });
+    });
+    openReleaseUrl = release.url;
+    card.classList.add('is-open');
+    const panel = card.querySelector('.track-panel');
+    if (panel) {
+      panel.innerHTML = trackPanelContent(release);
+      panel.hidden = false;
+    }
+    card.querySelectorAll('[data-toggle-release]').forEach((button) => button.setAttribute('aria-expanded', 'true'));
+    syncPanelTriggerLabels(card, release, true);
+    syncTrackState();
   }
 
-  function updateFavoriteButton(button) {
-    const saved = favorites.includes(button.dataset.favorite);
-    const title = button.closest('.release-item')?.querySelector('.release-title-button')?.textContent.trim() || 'релиз';
-    button.classList.toggle('is-saved', saved);
-    button.setAttribute('aria-pressed', String(saved));
-    button.setAttribute('aria-label', saved ? `Убрать «${title}» из избранного` : `Добавить «${title}» в избранное`);
-    button.title = saved ? 'Убрать из избранного' : 'В избранное';
-  }
-  function applyFilter(filter) {
-    if (!['all', 'album', 'single', 'favorite'].includes(filter)) return;
-    if (selectedFilter === filter) return;
-    selectedFilter = filter;
-    expanded = false;
-    syncFilterButtons();
-    render();
-  }
-  function handleEmptyAction(action) {
-    if (action === 'reset-search') {
-      searchInput.value = '';
-      expanded = false;
-      render();
-      searchInput.focus();
-    } else if (action === 'reset-filter') {
-      selectedFilter = 'all';
-      expanded = false;
-      syncFilterButtons();
-      render();
-      filterButtons.find((button) => button.dataset.filter === 'all')?.focus({ preventScroll: true });
-    } else if (action === 'reset-all') {
-      searchInput.value = '';
-      selectedFilter = 'all';
-      expanded = false;
-      syncFilterButtons();
-      render();
-      searchInput.focus();
+  /* ---------- Catalog, search and favorites ---------- */
+
+  function reconcilePlayerWithCatalog() {
+    if (!releases.length) {
+      if (!audio.paused) audio.pause();
+      player.release = null;
+      player.trackIndex = -1;
+      loadedKey = '';
+      lastDockCoverKey = '';
+      syncDock();
+      return;
     }
+    const currentRelease = player.release ? releases.find((release) => release.url === player.release.url) : null;
+    if (currentRelease && hasPreview(releaseTracks(currentRelease)[player.trackIndex])) {
+      player.release = currentRelease;
+      if (queueOpen) renderQueueContent();
+      syncDock();
+      return;
+    }
+    if (!audio.paused) audio.pause();
+    loadedKey = '';
+    try { audio.removeAttribute('src'); audio.load(); } catch { /* Ignore audio reset errors. */ }
+    player.playing = false;
+    player.loading = false;
+    player.error = '';
+    player.currentTime = 0;
+    player.duration = 30;
+    const fallback = releases.find((release) => firstPlayable(release) >= 0) || null;
+    player.release = fallback;
+    player.trackIndex = fallback ? firstPlayable(fallback) : -1;
+    updateMediaMetadata(currentTrack(), player.release);
+    if (queueOpen) {
+      if (player.release && releaseTracks(player.release).length) renderQueueContent();
+      else closeQueue({ restoreFocus: false });
+    }
+    syncDock();
   }
 
   async function loadCatalog() {
@@ -581,10 +952,11 @@
       }
       if (current !== requestId) return;
       releases = next;
-      expanded = false;
+      showAll = false;
       saveCatalog(releases);
       favorites = readFavorites();
       updateHero();
+      reconcilePlayerWithCatalog();
       render();
       setStatus(statusLabel, 'idle');
     } catch {
@@ -601,26 +973,43 @@
     }
   }
 
-  refreshButton.addEventListener('click', () => { if (!refreshButton.disabled) loadCatalog(); });
-  filterButtons.forEach((button) => button.addEventListener('click', () => applyFilter(button.dataset.filter)));
-  showMore.addEventListener('click', () => {
-    expanded = !expanded;
+  function updateFavoriteButton(button) {
+    const saved = favorites.includes(button.dataset.favorite);
+    const title = button.closest('.release-card')?.querySelector('.release-title-button')?.textContent.trim() || 'релиз';
+    button.classList.toggle('is-saved', saved);
+    button.setAttribute('aria-pressed', String(saved));
+    button.setAttribute('aria-label', saved ? `Убрать «${title}» из избранного` : `Добавить «${title}» в избранное`);
+    button.title = saved ? 'Убрать из избранного' : 'В избранное';
+  }
+  function applyFilter(filter) {
+    if (!['all', 'album', 'single', 'favorite'].includes(filter)) return;
+    if (selectedFilter === filter) return;
+    selectedFilter = filter;
+    showAll = false;
+    syncFilterButtons();
     render();
-    if (!expanded) {
-      searchInput.focus({ preventScroll: true });
-      document.getElementById('releases')?.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-    }
-  });
-  searchInput.addEventListener('input', () => { expanded = false; render(); });
-  searchInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && searchInput.value) {
-      event.preventDefault();
-      event.stopPropagation();
+  }
+  function handleEmptyAction(action) {
+    if (action === 'reset-search') {
       searchInput.value = '';
-      expanded = false;
+      showAll = false;
       render();
+      searchInput.focus();
+    } else if (action === 'reset-filter') {
+      selectedFilter = 'all';
+      showAll = false;
+      syncFilterButtons();
+      render();
+      filterButtons.find((button) => button.dataset.filter === 'all')?.focus({ preventScroll: true });
+    } else if (action === 'reset-all') {
+      searchInput.value = '';
+      selectedFilter = 'all';
+      showAll = false;
+      syncFilterButtons();
+      render();
+      searchInput.focus();
     }
-  });
+  }
 
   list.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -629,13 +1018,12 @@
     const emptyAction = target.closest('[data-empty-action]');
     if (emptyAction) { handleEmptyAction(emptyAction.dataset.emptyAction); return; }
     if (target.closest('[data-retry-catalog]')) { loadCatalog(); return; }
-    if (target.closest('[data-close-player]')) { closePlayers({ restoreFocus: true }); return; }
 
     const favoriteButton = target.closest('[data-favorite]');
     if (favoriteButton) {
       const url = favoriteButton.dataset.favorite;
-      const article = favoriteButton.closest('.release-item');
-      const position = article ? Array.from(list.querySelectorAll('.release-item')).indexOf(article) : 0;
+      const card = favoriteButton.closest('.release-card');
+      const position = card ? Array.from(list.querySelectorAll('.release-card')).indexOf(card) : 0;
       favorites = toggleFavorite(url);
       if (selectedFilter === 'favorite') {
         render();
@@ -648,61 +1036,170 @@
       return;
     }
 
-    const albumTrigger = target.closest('[data-album-player]');
+    const toggle = target.closest('[data-toggle-release]');
+    if (toggle) {
+      const card = toggle.closest('.release-card');
+      const release = card ? releaseByUrl(card.dataset.releaseUrl) : null;
+      if (card && release) toggleReleasePanel(card, release);
+      return;
+    }
+
+    const trackRow = target.closest('[data-track-index]');
+    if (trackRow) {
+      const card = trackRow.closest('.release-card');
+      const release = card ? releaseByUrl(card.dataset.releaseUrl) : null;
+      if (release) playTrackFromRelease(release, Number(trackRow.dataset.trackIndex));
+      return;
+    }
+
+    const albumTrigger = target.closest('[data-album-embed]');
     if (albumTrigger) {
-      const article = albumTrigger.closest('.release-item');
-      const release = article ? renderedReleases[Number(article.dataset.index)] : null;
-      if (article && release) openAlbumPlayer(article, albumTrigger, release);
-      return;
+      const source = {
+        service: 'spotify',
+        label: 'Spotify',
+        type: 'album',
+        id: '',
+        embedUrl: albumTrigger.dataset.albumEmbed,
+        href: albumTrigger.dataset.albumHref,
+        height: 352,
+      };
+      openFullSheet(source, albumTrigger.dataset.albumTitle || 'Альбом', albumTrigger);
     }
-
-    const tracksTrigger = target.closest('[data-open-tracks]');
-    if (tracksTrigger) {
-      const article = tracksTrigger.closest('.release-item');
-      const details = article ? article.querySelector('.track-list') : null;
-      if (!article || !details) return;
-      closePlayers();
-      if (!details.open) details.open = true;
-      article.classList.add('has-open-tracks');
-      article.querySelectorAll('[data-open-tracks]').forEach((button) => button.setAttribute('aria-expanded', 'true'));
-      scrollToElement(details);
-      return;
-    }
-
-    const trackButton = target.closest('[data-track-player]');
-    if (trackButton) openTrackPlayer(trackButton);
   });
-
-  list.addEventListener('toggle', (event) => {
-    const details = event.target;
-    if (!(details instanceof HTMLDetailsElement) || !details.classList.contains('track-list')) return;
-    const article = details.closest('.release-item');
-    if (!article) return;
-    if (!details.open && details.querySelector('.track-player-slot:not([hidden])')) closePlayers();
-    article.classList.toggle('has-open-tracks', details.open);
-    article.querySelectorAll('[data-open-tracks]').forEach((button) => button.setAttribute('aria-expanded', String(details.open)));
-  }, true);
 
   list.addEventListener('error', (event) => {
     const image = event.target;
-    if (image instanceof HTMLImageElement && image.closest('.cover-link')) {
-      const fallback = document.createElement('span');
-      fallback.className = 'cover-fallback';
-      fallback.setAttribute('aria-hidden', 'true');
-      const monogram = document.createElement('span');
-      monogram.textContent = 'JW';
-      fallback.appendChild(monogram);
-      image.replaceWith(fallback);
+    if (!(image instanceof HTMLImageElement)) return;
+    const button = image.closest('.cover-button');
+    if (button) {
+      button.classList.remove('has-image');
+      image.remove();
     }
   }, true);
 
-  list.addEventListener('play', (event) => {
-    const audio = event.target;
-    if (audio instanceof HTMLAudioElement) {
-      pausePreviews(audio);
-      closePlayers();
+  heroPlay.addEventListener('click', () => {
+    const release = releases[0];
+    if (!release) return;
+    const index = firstPlayable(release);
+    if (index >= 0) playTrackFromRelease(release, index);
+  });
+
+  playToggle.addEventListener('click', () => {
+    const active = player.playing || (!audio.paused && !audio.ended);
+    if (active) pausePreview();
+    else playAudio();
+  });
+  prevButton.addEventListener('click', () => stepTrack(-1));
+  nextButton.addEventListener('click', () => stepTrack(1));
+
+  seekRange.addEventListener('input', () => {
+    const track = currentTrack();
+    if (!track || !hasPreview(track) || loadedKey !== trackKey()) return;
+    const value = Number(seekRange.value);
+    try { audio.currentTime = value; } catch { return; }
+    player.currentTime = value;
+    updateProgress();
+  });
+  volumeRange.addEventListener('input', () => {
+    const value = Math.min(1, Math.max(0, Number(volumeRange.value) || 0));
+    audio.volume = value;
+    updateProgress();
+  });
+
+  queueButton.addEventListener('click', () => {
+    if (queueOpen) closeQueue({ restoreFocus: false });
+    else openQueue();
+  });
+  queueClose.addEventListener('click', () => closeQueue({ restoreFocus: true }));
+  fullButton.addEventListener('click', () => {
+    if (fullSheet) {
+      closeFullSheet({ restoreFocus: true });
+      return;
     }
-  }, true);
+    const track = currentTrack();
+    if (track && currentFullSource) openFullSheet(currentFullSource, track.title, fullButton);
+  });
+  fullSheetClose.addEventListener('click', () => closeFullSheet({ restoreFocus: true }));
+
+  queueSheet.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const item = target ? target.closest('[data-queue-index]') : null;
+    if (!item || !player.release || item.disabled) return;
+    const index = Number(item.dataset.queueIndex);
+    const release = player.release;
+    closeQueue({ restoreFocus: false });
+    if (playTrackFromRelease(release, index)) playToggle.focus({ preventScroll: true });
+  });
+
+  audio.addEventListener('loadedmetadata', () => {
+    if (loadedKey !== trackKey()) return;
+    player.duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
+    updateProgress();
+  });
+  audio.addEventListener('durationchange', () => {
+    if (loadedKey !== trackKey()) return;
+    if (Number.isFinite(audio.duration) && audio.duration > 0) player.duration = audio.duration;
+    updateProgress();
+  });
+  audio.addEventListener('play', () => {
+    if (audio.paused) return;
+    player.playing = true;
+    player.loading = audio.readyState < 3;
+    player.error = '';
+    syncDock();
+  });
+  audio.addEventListener('playing', () => {
+    player.playing = true;
+    player.loading = false;
+    player.error = '';
+    syncDock();
+  });
+  audio.addEventListener('waiting', () => {
+    if (audio.paused || !player.playing) return;
+    player.loading = true;
+    syncDock();
+  });
+  audio.addEventListener('pause', () => {
+    if (!audio.paused) return;
+    player.playing = false;
+    player.loading = false;
+    syncDock();
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (loadedKey !== trackKey()) return;
+    player.currentTime = audio.currentTime;
+    updateProgress();
+  });
+  audio.addEventListener('ended', handleEnded);
+  audio.addEventListener('error', () => {
+    if (!loadedKey || loadedKey !== trackKey()) return;
+    player.playing = false;
+    player.loading = false;
+    player.error = 'Превью не загрузилось. Попробуйте ещё раз или откройте полную версию.';
+    syncDock();
+    announce(player.error);
+  });
+
+  refreshButton.addEventListener('click', () => { if (!refreshButton.disabled) loadCatalog(); });
+  filterButtons.forEach((button) => button.addEventListener('click', () => applyFilter(button.dataset.filter)));
+  showMore.addEventListener('click', () => {
+    showAll = !showAll;
+    render();
+    if (!showAll) {
+      document.getElementById('releases')?.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+      showMore.focus({ preventScroll: true });
+    }
+  });
+  searchInput.addEventListener('input', () => { showAll = false; render(); });
+  searchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && searchInput.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      searchInput.value = '';
+      showAll = false;
+      render();
+    }
+  });
 
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -715,18 +1212,36 @@
       searchInput.select();
       return;
     }
-    if (event.key === 'Escape' && list.querySelector('.album-player-slot:not([hidden]), .track-player-slot:not([hidden])')) {
+    if (event.key !== 'Escape') return;
+    if (queueOpen) {
       event.preventDefault();
-      closePlayers({ restoreFocus: true });
+      closeQueue({ restoreFocus: true });
+      return;
+    }
+    if (fullSheet) {
+      event.preventDefault();
+      closeFullSheet({ restoreFocus: true });
+      return;
+    }
+    if (searchInput.value) {
+      event.preventDefault();
+      searchInput.value = '';
+      showAll = false;
+      render();
     }
   });
 
   function init() {
     favorites = readFavorites();
+    audio.volume = 0.8;
+    volumeRange.value = '0.8';
+    updateProgress();
+    setupMediaSession();
     const cached = readCachedCatalog();
     if (cached.length) {
       releases = cached;
       updateHero();
+      reconcilePlayerWithCatalog();
       render();
       setStatus('Сохранённый каталог', 'idle');
     } else {
@@ -738,5 +1253,3 @@
 
   init();
 })();
-
-
