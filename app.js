@@ -10,6 +10,7 @@
   const SPOTIFY_ALLOW = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
   const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.7 13.4a4.6 4.6 0 0 1 0-6.6 4.8 4.8 0 0 1 6.7 0l.6.6.6-.6a4.8 4.8 0 0 1 6.7 0 4.6 4.6 0 0 1 0 6.6Z"/></svg>';
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>';
+  const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7Zm6.5 0H17v14h-3.5Z"/></svg>';
 
   const catalog = window.JuliaWolfCatalog;
   const storage = window.JuliaWolfState || {};
@@ -99,6 +100,10 @@
   function dateLabel(value) {
     const date = validDate(value);
     return date ? dateFormatter.format(date) : 'Дата не указана';
+  }
+  function yearLabel(value) {
+    const date = validDate(value);
+    return date ? String(date.getUTCFullYear()) : '';
   }
   function heroDateLabel(value) {
     const date = validDate(value);
@@ -277,18 +282,22 @@
       heroReleaseTitle.textContent = 'Каталог пуст';
       heroDate.textContent = 'Свежие релизы';
       heroPlay.disabled = true;
+      heroPlay.setAttribute('aria-label', 'Слушать последний релиз');
       return;
     }
-    heroReleaseTitle.textContent = catalog.displayTitle(release.title);
+    const title = catalog.displayTitle(release.title);
+    const playable = firstPlayable(release) >= 0;
+    heroReleaseTitle.textContent = title;
     heroDate.textContent = heroDateLabel(release.date);
-    heroPlay.disabled = firstPlayable(release) < 0;
-    heroCover.setAttribute('aria-label', `Обложка последнего релиза: ${catalog.displayTitle(release.title)}`);
+    heroPlay.disabled = !playable;
+    heroPlay.setAttribute('aria-label', playable ? `Слушать последний релиз: «${title}»` : 'У последнего релиза нет доступных превью');
+    heroCover.setAttribute('aria-label', `Обложка последнего релиза: ${title}`);
     if (!release.artwork) {
       heroCover.style.backgroundImage = '';
       heroCover.classList.remove('has-image');
       return;
     }
-    const artwork = artworkFor(release.artwork, 600);
+    const artwork = artworkFor(release.artwork, 200);
     const probe = new Image();
     probe.onload = () => {
       if (token !== heroToken) return;
@@ -343,24 +352,32 @@
       ? `<img src="${esc(artworkFor(release.artwork, 600))}" alt="" width="600" height="600" loading="lazy" decoding="async">`
       : '';
     const panelId = `release-panel-${index}`;
+    const canPlay = playableIndexes(release).length > 0;
+    const isPlaying = isCurrent && player.playing;
     const favoriteLabel = isSaved ? `Убрать «${title}» из избранного` : `Добавить «${title}» в избранное`;
-    const toggleLabel = isOpen ? 'Скрыть треки' : (tracks.length ? `Треки · ${tracks.length}` : 'Треков пока нет');
-    const date = release.date
-      ? `<time datetime="${esc(release.date)}">${esc(dateLabel(release.date))}</time>`
+    const coverLabel = canPlay
+      ? (isPlaying ? 'Пауза' : isCurrent ? `Продолжить релиз «${title}»` : `Слушать релиз «${title}»`)
+      : `${isOpen ? 'Скрыть' : 'Открыть'} треки релиза «${title}»`;
+    const coverAction = canPlay
+      ? `data-play-release="${esc(release.url)}" aria-label="${esc(coverLabel)}"`
+      : `data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}" aria-label="${esc(coverLabel)}"`;
+    const toggleLabel = isOpen ? 'Свернуть' : (tracks.length ? `Треки · ${tracks.length}` : 'Треков пока нет');
+    const year = yearLabel(release.date);
+    const dateMarkup = release.date && year
+      ? `<time datetime="${esc(release.date)}" title="${esc(dateLabel(release.date))}" aria-label="${esc(dateLabel(release.date))}">${year}</time>`
       : '<span>Дата не указана</span>';
 
     return `<article class="release-card${isOpen ? ' is-open' : ''}${isCurrent ? ' is-current-release' : ''}" data-release-url="${esc(release.url)}">
       <div class="release-main">
-      <button type="button" class="cover-button${artwork ? ' has-image' : ''}" data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}" aria-label="${isOpen ? 'Скрыть треки' : 'Открыть треки'} релиза «${esc(title)}»">
+      <button type="button" class="cover-button${artwork ? ' has-image' : ''}${canPlay ? '' : ' is-list-only'}" ${coverAction}>
         ${artwork}
         <span class="cover-fallback" aria-hidden="true"><span>JW</span></span>
-        <span class="cover-play" aria-hidden="true">${PLAY_SVG}</span>
+        <span class="cover-play" data-state="${isPlaying ? 'pause' : 'play'}" aria-hidden="true">${isPlaying ? PAUSE_SVG : PLAY_SVG}</span>
       </button>
       <div class="release-meta">
         <button type="button" class="release-title-button" data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}" title="Открыть треки релиза">${esc(title)}</button>
         <button type="button" class="favorite-button${isSaved ? ' is-saved' : ''}" data-favorite="${esc(release.url)}" aria-pressed="${isSaved}" aria-label="${esc(favoriteLabel)}" title="${isSaved ? 'Убрать из избранного' : 'В избранное'}">${HEART_SVG}</button>
-        <p class="release-artist">${esc(release.artist)}</p>
-        <p class="release-sub"><span>${esc(kindLabel(kind))}</span><span class="dot" aria-hidden="true"></span>${date}</p>
+        <p class="release-sub"><span>${esc(kindLabel(kind))}</span><span class="dot" aria-hidden="true"></span>${dateMarkup}</p>
         <button type="button" class="track-toggle" data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}">${esc(toggleLabel)}</button>
       </div>
       </div>
@@ -429,6 +446,7 @@
     list.querySelectorAll('.release-card').forEach((card) => {
       card.classList.toggle('is-current-release', Boolean(player.release && card.dataset.releaseUrl === player.release.url));
     });
+    syncCoverState();
     list.querySelectorAll('.track-row').forEach((row) => {
       const card = row.closest('.release-card');
       const index = Number(row.dataset.trackIndex);
@@ -442,6 +460,23 @@
       const isCurrent = Boolean(player.release && index === player.trackIndex);
       button.classList.toggle('is-current', isCurrent);
       button.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+    });
+  }
+
+  function syncCoverState() {
+    list.querySelectorAll('.cover-button[data-play-release]').forEach((button) => {
+      const release = releaseByUrl(button.dataset.playRelease);
+      if (!release) return;
+      const title = catalog.displayTitle(release.title);
+      const isCurrent = Boolean(player.release && player.release.url === release.url);
+      const isPlaying = isCurrent && player.playing;
+      button.setAttribute('aria-label', isPlaying ? 'Пауза' : isCurrent ? `Продолжить релиз «${title}»` : `Слушать релиз «${title}»`);
+      const icon = button.querySelector('.cover-play');
+      const state = isPlaying ? 'pause' : 'play';
+      if (icon && icon.dataset.state !== state) {
+        icon.dataset.state = state;
+        icon.innerHTML = isPlaying ? PAUSE_SVG : PLAY_SVG;
+      }
     });
   }
 
@@ -722,6 +757,16 @@
     return true;
   }
 
+  function playRelease(release) {
+    if (!release || playableIndexes(release).length === 0) return;
+    if (player.release && player.release.url === release.url) {
+      const active = player.playing || (!audio.paused && !audio.ended);
+      if (active) { pausePreview(); return; }
+      if (hasPreview(releaseTracks(release)[player.trackIndex])) { playAudio(); return; }
+    }
+    playTrackFromRelease(release, firstPlayable(release));
+  }
+
   function nonzeroPlayableCount() {
     return playableIndexes(player.release).length;
   }
@@ -852,7 +897,9 @@
   function syncPanelTriggerLabels(card, release, open) {
     const title = catalog.displayTitle(release.title);
     const cover = card.querySelector('.cover-button');
-    if (cover) cover.setAttribute('aria-label', `${open ? 'Скрыть' : 'Открыть'} треки релиза «${title}»`);
+    if (cover && !cover.hasAttribute('data-play-release')) {
+      cover.setAttribute('aria-label', `${open ? 'Скрыть' : 'Открыть'} треки релиза «${title}»`);
+    }
     const toggle = card.querySelector('.track-toggle');
     if (toggle) {
       const count = releaseTracks(release).length;
@@ -1033,6 +1080,13 @@
       } else {
         Array.from(list.querySelectorAll('[data-favorite]')).filter((button) => button.dataset.favorite === url).forEach(updateFavoriteButton);
       }
+      return;
+    }
+
+    const coverPlay = target.closest('[data-play-release]');
+    if (coverPlay) {
+      const release = releaseByUrl(coverPlay.dataset.playRelease);
+      if (release) playRelease(release);
       return;
     }
 

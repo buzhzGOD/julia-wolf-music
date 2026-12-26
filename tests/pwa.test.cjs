@@ -79,6 +79,17 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(worker, /'\.\/styles\.css'/);
 });
 
+test('covers play releases while titles and track toggles own the list panel', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /data-play-release="\$\{esc\(release\.url\)\}"/);
+  assert.match(app, /function playRelease\(release\)/);
+  assert.match(app, /function syncCoverState\(\)/);
+  assert.match(app, /function yearLabel\(value\)/);
+  assert.match(app, /const PAUSE_SVG =/);
+  assert.match(app, /heroPlay\.setAttribute\('aria-label'/);
+  assert.doesNotMatch(app, /class="release-artist"/);
+});
+
 test('desktop shortcut uses the public URL and a portable icon name', () => {
   const shortcut = fs.readFileSync(path.join(root, 'Julia Wolf.url'), 'utf8');
   assert.match(shortcut, /URL=https:\/\/buzhzgod\.github\.io\/julia-wolf-music\//);
