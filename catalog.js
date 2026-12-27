@@ -92,19 +92,32 @@
     'hot killer': '22789382',
   };
   const YANDEX_TRACKS = {
-    'my way': '149733826',
-    'wings': '142875974',
-    'with me': '148462330',
-    'get off my': '107609045',
-    'virginity': '106687575',
-    'now': '110581404',
+    'dog house': '142684464',
     'dracula': '108276308',
+    'fingernails': '149347920',
+    'fyp': '149347923',
+    'get off my': '107609045',
+    'girls': '149347927',
     'gothic babe tendencies (feat. blackbear)': '109320599',
     'hinge boy': '110581405',
-    'sad too young': '110581406',
     'hot killer': '105325527',
-    'sorority girls': '110581407',
+    'in my room': '149347929',
+    'iris': '139195658',
+    "jennifer's body": '149347928',
+    'kill you off': '149347914',
+    'limewire': '149347925',
+    'loser': '149347922',
+    'my way': '149733826',
+    'now': '110581404',
+    'pearl': '149347918',
     'rookie of the year': '110519393',
+    'sad too young': '110581406',
+    'sorority girls': '110581407',
+    'sunshine state': '149347930',
+    'virginity': '106687575',
+    'wings': '142875974',
+    'with me': '148462330',
+    "you've lost a lot of blood": '149347931',
   };
   const SPOTIFY_TRACKS = {
     'in my room': '2Ui2JtVjnbHZuExldryCOA',
@@ -173,6 +186,10 @@
   }
   function yandexTrackEmbedUrl(id) {
     return isYandexId(id) ? `https://music.yandex.ru/iframe/#track/${id}` : '';
+  }
+  function yandexEngineEmbedUrl(id, parentOrigin) {
+    if (!isYandexId(id) || typeof parentOrigin !== 'string' || !/^https?:\/\/[^/]+$/i.test(parentOrigin)) return '';
+    return `https://music.yandex.ru/iframe/?parentOrigin=${encodeURIComponent(parentOrigin)}&display=bandlink-wiki&autoplay=1#track/${id}`;
   }
 
   function fullPlaybackSource(track, release) {
@@ -294,7 +311,7 @@
     normalizeReleases, displayTitle, releaseKind, formatReleaseCount,
     spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle,
     youtubeEmbedUrl, youtubeVideoIdForTitle,
-    yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle,
+    yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle,
     fullPlaybackSource,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

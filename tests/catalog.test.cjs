@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, fullPlaybackSource, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, fullPlaybackSource, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -167,7 +167,10 @@ test('maps verified Yandex Music albums and tracks for playback in Russia', () =
   assert.equal(yandexTrackIdForTitle('Wings'), '142875974');
   assert.equal(yandexTrackIdForTitle('WITH ME'), '148462330');
   assert.equal(yandexTrackIdForTitle('Get Off My - Single'), '107609045');
-  assert.equal(yandexTrackIdForTitle('In My Room'), '');
+  assert.equal(yandexTrackIdForTitle('In My Room'), '149347929');
+  assert.equal(yandexTrackIdForTitle('Pearl'), '149347918');
+  assert.equal(yandexTrackIdForTitle('Fingernails'), '149347920');
+  assert.equal(yandexTrackIdForTitle('Kill You Off'), '149347914');
   assert.equal(yandexTrackIdForTitle('WITH ME (Crankdat Remix)'), '');
 });
 
@@ -178,6 +181,13 @@ test('builds Yandex Music embeds only from numeric IDs', () => {
   assert.equal(yandexAlbumEmbedUrl('12345'), '');
   assert.equal(yandexTrackEmbedUrl('javascript:alert(1)'), '');
   assert.equal(yandexTrackEmbedUrl('1234567890123'), '');
+  assert.equal(
+    yandexEngineEmbedUrl('149347918', 'https://buzhzgod.github.io'),
+    'https://music.yandex.ru/iframe/?parentOrigin=https%3A%2F%2Fbuzhzgod.github.io&display=bandlink-wiki&autoplay=1#track/149347918',
+  );
+  assert.equal(yandexEngineEmbedUrl('149347918', 'https://buzhzgod.github.io/path'), '');
+  assert.equal(yandexEngineEmbedUrl('abc', 'https://buzhzgod.github.io'), '');
+  assert.equal(yandexEngineEmbedUrl('149347918', 'javascript:alert(1)'), '');
 });
 
 test('chooses full playback source with Yandex priority and Spotify fallback', () => {
@@ -186,10 +196,13 @@ test('chooses full playback source with Yandex priority and Spotify fallback', (
   assert.equal(withMe.service, 'yandex');
   assert.equal(withMe.id, '148462330');
   const spotifyTrack = fullPlaybackSource({ title: 'IN MY ROOM', spotifyId: '2Ui2JtVjnbHZuExldryCOA' }, { title: '2MUCHPRESSURE' });
-  assert.deepEqual(spotifyTrack, {
-    service: 'spotify', label: 'Spotify', type: 'track', id: '2Ui2JtVjnbHZuExldryCOA',
-    embedUrl: 'https://open.spotify.com/embed/track/2Ui2JtVjnbHZuExldryCOA?utm_source=generator',
-    href: 'https://open.spotify.com/track/2Ui2JtVjnbHZuExldryCOA', height: 152,
+  assert.equal(spotifyTrack.service, 'yandex');
+  assert.equal(spotifyTrack.id, '149347929');
+  const spotifyOnlyTrack = fullPlaybackSource({ title: 'In My Room (Acoustic)' }, { title: 'In My Room (Acoustic) - Single' });
+  assert.deepEqual(spotifyOnlyTrack, {
+    service: 'spotify', label: 'Spotify', type: 'track', id: '5wht91j4wnPotO8iClHkI3',
+    embedUrl: 'https://open.spotify.com/embed/track/5wht91j4wnPotO8iClHkI3?utm_source=generator',
+    href: 'https://open.spotify.com/track/5wht91j4wnPotO8iClHkI3', height: 152,
   });
 
   const yandexTrack = fullPlaybackSource({ title: 'My Way', spotifyId: '2LwVs4VcKzTgeqM0QaXDvh' }, single);
@@ -201,15 +214,19 @@ test('chooses full playback source with Yandex priority and Spotify fallback', (
   assert.equal(yandexTrack.href, 'https://music.yandex.ru/track/149733826');
   assert.equal(yandexTrack.height, 220);
 
-  const yandexAlbum = fullPlaybackSource({ title: "Jennifer's Body", spotifyId: '7Cs6hyQ9Ecyjejra0PTJnl' }, { title: 'PRESSURE - Single' });
+  const yandexAlbum = fullPlaybackSource({ title: "Unmatched Song" }, { title: 'PRESSURE - Single' });
   assert.equal(yandexAlbum.service, 'yandex');
   assert.equal(yandexAlbum.type, 'album');
   assert.equal(yandexAlbum.id, '41189272');
   assert.equal(yandexAlbum.embedUrl, 'https://music.yandex.ru/iframe/#album/41189272');
   assert.equal(yandexAlbum.href, 'https://music.yandex.ru/album/41189272');
   assert.equal(yandexAlbum.height, 220);
+  const yandexPearl = fullPlaybackSource({ title: 'Pearl', spotifyId: '7Cs6hyQ9Ecyjejra0PTJnl' }, { title: 'PRESSURE - Single' });
+  assert.equal(yandexPearl.service, 'yandex');
+  assert.equal(yandexPearl.type, 'track');
+  assert.equal(yandexPearl.id, '149347918');
 
-  const spotifyAlbum = fullPlaybackSource({ title: 'Some Track' }, { title: 'R.I.P. to the Club - Single' });
+  const spotifyAlbum = fullPlaybackSource({ title: 'Unmatched' }, { title: 'R.I.P. to the Club - Single' });
   assert.equal(spotifyAlbum.service, 'spotify');
   assert.equal(spotifyAlbum.type, 'album');
   assert.equal(spotifyAlbum.id, '4Gvuo7jc2LcXCJFlH5Oqb3');

@@ -67,14 +67,16 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
 
   assert.equal((app.match(/new Audio\(/g) || []).length, 1);
   assert.match(app, /catalog\.fullPlaybackSource\(/);
+  assert.match(app, /yandexEngineEmbedUrl/);
   assert.doesNotMatch(app, /youtube(?:-nocookie)?\.com|YouTube|ytimg/i);
 
   assert.match(styles, /--paper:\s*#F3EFE8/i);
   assert.match(styles, /--dock:\s*#151219/i);
   assert.match(styles, /--lime:\s*#D8F36A/i);
   assert.doesNotMatch(styles, /\.platform-card|\.artist-player|\.top-listen/);
+  assert.match(styles, /\.yandex-engine\s*\{/);
 
-  assert.match(worker, /julia-wolf-shell-v10/);
+  assert.match(worker, /julia-wolf-shell-v11/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
@@ -90,6 +92,20 @@ test('covers play releases while titles and track toggles own the list panel', (
   assert.match(app, /const PAUSE_SVG =/);
   assert.match(app, /heroPlay\.setAttribute\('aria-label'/);
   assert.doesNotMatch(app, /class="release-artist"/);
+});
+
+test('Yandex full versions play through the hidden engine controlled by the dock', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function hasYandex\(track\)/);
+  assert.match(app, /function ensureYandexEngine\(\)/);
+  assert.match(app, /function handleYandexMessage\(event\)/);
+  assert.match(app, /event\.origin !== 'https:\/\/music\.yandex\.ru'/);
+  assert.match(app, /event\.source !== frame\.contentWindow/);
+  assert.match(app, /type: 'PAUSE'/);
+  assert.match(app, /type: 'RESUME'/);
+  assert.match(app, /function fullSourceFor\(track, release\)/);
+  assert.match(app, /if \(hasYandex\(track\)\) \{/);
+  assert.match(app, /window\.addEventListener\('message', handleYandexMessage\)/);
 });
 
 test('desktop shortcut uses the public URL and a portable icon name', () => {

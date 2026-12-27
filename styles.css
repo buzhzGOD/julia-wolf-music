@@ -1060,3 +1060,14 @@ svg { display: block; }
   }
   .track-row.is-current.is-playing .track-eq i { height: 9px; }
 }
+
+.yandex-engine {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 320px;
+  height: 220px;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

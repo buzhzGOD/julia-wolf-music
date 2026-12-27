@@ -8,6 +8,7 @@
   const PAGE_SIZE = 12;
   const APPLE_ARTIST = 'https://music.apple.com/us/artist/julia-wolf/1482698876';
   const SPOTIFY_ALLOW = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+  const YANDEX_ALLOW = 'autoplay; encrypted-media; fullscreen';
   const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.7 13.4a4.6 4.6 0 0 1 0-6.6 4.8 4.8 0 0 1 6.7 0l.6.6.6-.6a4.8 4.8 0 0 1 6.7 0 4.6 4.6 0 0 1 0 6.6Z"/></svg>';
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>';
   const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7Zm6.5 0H17v14h-3.5Z"/></svg>';
@@ -90,6 +91,7 @@
   let currentFullSource = null;
   let fullSheet = null;
   let queueOpen = false;
+  const yandexEngine = { iframe: null, ready: false, sourceId: '', trackId: '', status: 'IDLE', pendingPause: false, timer: 0, failureTimer: 0 };
 
   function esc(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -133,13 +135,22 @@
       return false;
     }
   }
+  function yandexTrackId(track) {
+    return track && catalog && typeof catalog.yandexTrackIdForTitle === 'function' ? catalog.yandexTrackIdForTitle(track.title) : '';
+  }
+  function hasYandex(track) {
+    return Boolean(yandexTrackId(track));
+  }
   function playableIndexes(release) {
     const indexes = [];
-    releaseTracks(release).forEach((track, index) => { if (hasPreview(track)) indexes.push(index); });
+    releaseTracks(release).forEach((track, index) => { if (hasYandex(track) || hasPreview(track)) indexes.push(index); });
     return indexes;
   }
+  function isPlayable(track) {
+    return Boolean(track && (hasYandex(track) || hasPreview(track)));
+  }
   function firstPlayable(release) {
-    return releaseTracks(release).findIndex(hasPreview);
+    return releaseTracks(release).findIndex(isPlayable);
   }
   function currentTrack() {
     return player.release && player.trackIndex >= 0 ? releaseTracks(player.release)[player.trackIndex] || null : null;
@@ -156,7 +167,7 @@
       let index = player.trackIndex + (direction * step);
       if (wrap) index = ((index % count) + count) % count;
       else if (index < 0 || index >= count) return -1;
-      if (hasPreview(tracks[index])) return index;
+      if (isPlayable(tracks[index])) return index;
     }
     return -1;
   }
@@ -326,18 +337,18 @@
         <div class="empty-actions">${spotifyButton}${appleLink}</div>`;
     }
     const rows = tracks.map((track, index) => {
-      const available = hasPreview(track);
+      const available = isPlayable(track);
       const num = String(track.trackNumber || index + 1).padStart(2, '0');
       return `<li><button type="button" class="track-row${available ? '' : ' is-unavailable'}" data-track-index="${index}" aria-current="false" ${available ? '' : 'disabled'}>
         <span class="track-num">${num}</span>
         <span class="track-name">${esc(track.title)}</span>
         <span class="track-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-        ${available ? '' : '<span class="sr-only">Превью недоступно</span>'}
+        ${available ? '' : '<span class="sr-only">Трек недоступен</span>'}
       </button></li>`;
     }).join('');
     return `<div class="track-panel-head">
         <p class="track-panel-title">Треки · ${tracks.length}</p>
-        <p class="track-panel-note">Превью 30 секунд · Apple Music</p>
+        <p class="track-panel-note">Полная версия в плеере · где нет — превью 30 секунд</p>
       </div>
       <ol class="track-list">${rows}</ol>`;
   }
@@ -537,14 +548,13 @@
       navigator.mediaSession.playbackState = player.playing ? 'playing' : 'paused';
     } catch { /* Optional. */ }
   }
-  function setupMediaSession() {
+  function initMediaSession() {
     if (!('mediaSession' in navigator)) return;
     const handlers = {
       play: () => playAudio(),
       pause: () => pausePreview(),
       previoustrack: () => stepTrack(-1),
       nexttrack: () => stepTrack(1),
-      seekto: (details) => { if (details && typeof details.seekTime === 'number') seekTo(details.seekTime); },
       stop: () => pausePreview(),
     };
     for (const [action, handler] of Object.entries(handlers)) {
@@ -582,7 +592,7 @@
   function renderFullButton() {
     const track = currentTrack();
     const release = player.release;
-    const source = track && release ? catalog.fullPlaybackSource(track, release) : null;
+    const source = track && release ? fullSourceFor(track, release) : null;
     currentFullSource = source;
     fullButton.hidden = !source;
     if (!source) {
@@ -606,14 +616,16 @@
   function syncDock() {
     const track = currentTrack();
     const release = player.release;
+    syncYandexEngine();
     if (!release) {
       dock.hidden = true;
       return;
     }
     dock.hidden = false;
-    const playable = Boolean(track && hasPreview(track));
+    const playable = isPlayable(track);
     const key = trackKey();
-    const loaded = playable && loadedKey === key;
+    const yandex = hasYandex(track);
+    const loaded = playable && (yandex ? Boolean(yandexEngine.iframe) : loadedKey === key);
     let state = 'paused';
     if (player.error) state = 'error';
     else if (player.loading) state = 'loading';
@@ -624,7 +636,7 @@
     renderDockCover(release);
     dockTrack.textContent = track ? track.title : 'Трек не выбран';
     const releaseLine = catalog.displayTitle(release.title);
-    dockRelease.textContent = player.error || releaseLine;
+    dockRelease.textContent = player.error || (yandex ? `${releaseLine} · полная версия` : releaseLine);
 
     const playableCount = playableIndexes(release).length;
     prevButton.disabled = playableCount < 2;
@@ -632,14 +644,14 @@
     playToggle.disabled = !playable;
     playToggle.setAttribute('aria-pressed', String(player.playing));
     playToggle.setAttribute('aria-label', !playable
-      ? 'Превью недоступно'
+      ? 'Трек недоступен'
       : state === 'loading'
-        ? 'Загрузка превью'
+        ? (yandex ? 'Загрузка полной версии' : 'Загрузка превью')
         : state === 'playing'
           ? 'Пауза'
           : state === 'error'
-            ? 'Повторить превью'
-            : 'Воспроизвести превью');
+            ? (yandex ? 'Повторить полную версию' : 'Повторить превью')
+            : (yandex ? 'Воспроизвести полную версию' : 'Воспроизвести превью'));
     queueButton.disabled = releaseTracks(release).length === 0;
     seekRange.disabled = !playable || !loaded;
 
@@ -657,11 +669,12 @@
 
   function updateProgress() {
     const track = currentTrack();
-    const available = Boolean(track && hasPreview(track));
-    const loaded = available && loadedKey === trackKey();
-    const metaDuration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const yandex = hasYandex(track);
+    const available = Boolean(track && (yandex || hasPreview(track)));
+    const loaded = available && (yandex ? Boolean(yandexEngine.iframe) : loadedKey === trackKey());
+    const metaDuration = !yandex && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
     const duration = loaded && metaDuration ? metaDuration : (player.duration > 0 ? player.duration : 30);
-    const rawCurrent = loaded ? audio.currentTime || 0 : player.currentTime || 0;
+    const rawCurrent = yandex ? 0 : (loaded ? audio.currentTime || 0 : player.currentTime || 0);
     const current = available ? Math.min(Math.max(rawCurrent, 0), duration) : 0;
 
     currentTimeEl.textContent = formatTime(current);
@@ -692,6 +705,7 @@
       audio.src = track.previewUrl;
       audio.load();
     } else {
+      loadedKey = '';
       audio.removeAttribute('src');
       audio.load();
     }
@@ -699,10 +713,42 @@
     syncDock();
   }
 
+  function syncYandexEngine() {
+    const track = currentTrack();
+    const yandex = hasYandex(track);
+    const current = Boolean(player.release && track);
+    if (!yandex) {
+      if (yandexEngine.iframe && (yandexEngine.pendingPause || yandexEngine.status !== 'PLAYING')) {
+        if (yandexEngine.pendingPause || yandexEngine.status === 'LOADING') yandexPost({ source: 'EXTERNAL_PLAYER', type: 'PAUSE' });
+      }
+      return;
+    }
+    if (!current || !player.playing) return;
+    const trackId = yandexTrackId(track);
+    if (!yandexEngine.iframe || yandexEngine.sourceId !== trackId || (yandexEngine.ready && yandexEngine.status === 'IDLE')) {
+      startYandexTrack(trackId);
+    } else if (yandexEngine.pendingPause || yandexEngine.status === 'PAUSED') {
+      resumeYandexEngine();
+    }
+  }
+
   function playAudio() {
     const track = currentTrack();
-    if (!track || !hasPreview(track)) return;
+    if (!isPlayable(track)) return;
     if (fullSheet) closeFullSheet({ restoreFocus: false });
+    player.error = '';
+    if (hasYandex(track)) {
+      if (!audio.paused) audio.pause();
+      loadedKey = '';
+      player.loading = true;
+      player.playing = true;
+      const trackId = yandexTrackId(track);
+      if (yandexEngine.iframe && yandexEngine.sourceId === trackId && yandexEngine.status === 'PAUSED') resumeYandexEngine();
+      else startYandexTrack(trackId);
+      syncDock();
+      return;
+    }
+    stopYandexEngine();
     const key = trackKey();
     if (player.error || loadedKey !== key) loadTrack();
     player.error = '';
@@ -735,6 +781,7 @@
 
   function pausePreview() {
     if (!audio.paused) audio.pause();
+    if (yandexEngine.iframe) pauseYandexEngine();
     player.playing = false;
     player.loading = false;
     syncDock();
@@ -742,14 +789,14 @@
 
   function playTrackFromRelease(release, index) {
     const track = releaseTracks(release)[index];
-    if (!release || !track || !hasPreview(track)) return false;
+    if (!release || !isPlayable(track)) return false;
     closeFullSheet({ restoreFocus: false });
     closeQueue({ restoreFocus: false });
     const key = `${release.url}::${index}::${track.previewUrl}`;
-    const sameTrack = player.release && player.release.url === release.url && player.trackIndex === index && loadedKey === key;
+    const sameTrack = player.release && player.release.url === release.url && player.trackIndex === index && (hasYandex(track) ? true : loadedKey === key);
     player.release = release;
     player.trackIndex = index;
-    if (!sameTrack || player.error) {
+    if (!sameTrack || player.error || hasYandex(track)) {
       loadTrack();
       announce(`Трек: ${track.title}`);
     } else {
@@ -763,9 +810,10 @@
   function playRelease(release) {
     if (!release || playableIndexes(release).length === 0) return;
     if (player.release && player.release.url === release.url) {
-      const active = player.playing || (!audio.paused && !audio.ended);
+      const yandexActive = Boolean(yandexEngine.iframe && (yandexEngine.status === 'PLAYING' || yandexEngine.status === 'LOADING'));
+      const active = player.playing || yandexActive || (!audio.paused && !audio.ended);
       if (active) { pausePreview(); return; }
-      if (hasPreview(releaseTracks(release)[player.trackIndex])) { playAudio(); return; }
+      if (isPlayable(releaseTracks(release)[player.trackIndex])) { playAudio(); return; }
     }
     playTrackFromRelease(release, firstPlayable(release));
   }
@@ -801,7 +849,7 @@
 
   function seekTo(seconds) {
     const track = currentTrack();
-    if (!track || !hasPreview(track)) return;
+    if (!track || !hasPreview(track) || hasYandex(track)) return;
     const loaded = loadedKey === trackKey();
     if (!loaded) return;
     const target = Math.max(0, Number(seconds) || 0);
@@ -817,12 +865,12 @@
   function buildQueueMarkup() {
     const tracks = releaseTracks(player.release);
     return tracks.map((track, index) => {
-      const available = hasPreview(track);
+      const available = isPlayable(track);
       const num = String(track.trackNumber || index + 1).padStart(2, '0');
       return `<li class="queue-item"><button type="button" class="queue-track${available ? '' : ' is-unavailable'}" data-queue-index="${index}" aria-current="false" ${available ? '' : 'disabled'}>
         <span class="track-num">${num}</span>
         <span class="track-name">${esc(track.title)}</span>
-        <span class="queue-mark">${available ? '30 сек' : 'нет превью'}</span>
+        <span class="queue-mark">${available ? (hasYandex(track) ? 'полная' : '30 сек') : 'нет'}</span>
       </button></li>`;
     }).join('');
   }
@@ -853,8 +901,190 @@
     if (restoreFocus) queueButton.focus({ preventScroll: true });
   }
 
+  function fullSourceFor(track, release) {
+    const yandexId = yandexTrackId(track);
+    if (yandexId && typeof catalog.yandexEngineEmbedUrl === 'function') {
+      const embedUrl = catalog.yandexEngineEmbedUrl(yandexId, window.location.origin);
+      if (embedUrl) {
+        return {
+          service: 'yandex', label: 'Яндекс Музыка', type: 'track', id: yandexId,
+          embedUrl, href: `https://music.yandex.ru/track/${yandexId}`, height: 220,
+        };
+      }
+    }
+    const fallback = catalog.fullPlaybackSource(track, release);
+    return fallback && fallback.service !== 'yandex' ? fallback : null;
+  }
+
+  function yandexPost(message) {
+    const frame = yandexEngine.iframe;
+    if (!frame || !frame.contentWindow) return false;
+    try { frame.contentWindow.postMessage(message, 'https://music.yandex.ru'); return true; } catch { return false; }
+  }
+
+  function ensureYandexEngine() {
+    if (yandexEngine.iframe) return yandexEngine.iframe;
+    const frame = document.createElement('iframe');
+    frame.title = 'Яндекс Музыка: полные версии';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.allow = YANDEX_ALLOW;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.className = 'yandex-engine';
+    frame.addEventListener('load', () => { yandexEngine.ready = false; });
+    document.body.appendChild(frame);
+    yandexEngine.iframe = frame;
+    return frame;
+  }
+
+  function stopYandexEngine() {
+    clearTimeout(yandexEngine.failureTimer);
+    if (yandexEngine.iframe) {
+      yandexPost({ source: 'EXTERNAL_PLAYER', type: 'PAUSE' });
+      if (yandexEngine.iframe.parentNode) yandexEngine.iframe.remove();
+    }
+    yandexEngine.iframe = null;
+    yandexEngine.ready = false;
+    yandexEngine.sourceId = '';
+    yandexEngine.trackId = '';
+    yandexEngine.status = 'IDLE';
+    yandexEngine.pendingPause = false;
+    setTimeout(() => { syncDock(); }, 0);
+  }
+
+  function startYandexTrack(trackId) {
+    clearTimeout(yandexEngine.timer);
+    clearTimeout(yandexEngine.failureTimer);
+    const frame = ensureYandexEngine();
+    const embedUrl = catalog.yandexEngineEmbedUrl(trackId, window.location.origin);
+    yandexEngine.trackId = trackId;
+    yandexEngine.status = 'LOADING';
+    yandexEngine.pendingPause = false;
+    if (yandexEngine.sourceId !== trackId || !yandexEngine.ready) {
+      yandexEngine.ready = false;
+      yandexEngine.sourceId = trackId;
+      frame.src = embedUrl;
+    }
+    const expected = `${player.release ? player.release.url : ''}::${player.trackIndex}::${trackId}`;
+    yandexEngine.failureTimer = setTimeout(() => {
+      const active = currentTrack();
+      const key = active && player.release ? `${player.release.url}::${player.trackIndex}::${yandexTrackId(active)}` : '';
+      if (key !== expected || !player.playing || yandexEngine.status === 'PLAYING') return;
+      yandexEngine.status = 'ERROR';
+      player.playing = false;
+      player.loading = false;
+      player.error = '';
+      setTimeout(() => { syncDock(); }, 1200);
+      announce(player.error);
+    }, 9000);
+  }
+
+  function resetYandexEngine() {
+    clearTimeout(yandexEngine.timer);
+    clearTimeout(yandexEngine.failureTimer);
+    if (yandexEngine.iframe) {
+      try { if (yandexEngine.iframe.parentNode) yandexEngine.iframe.remove(); } catch { /* Ignore DOM removal errors. */ }
+    }
+    yandexEngine.iframe = null;
+    yandexEngine.ready = false;
+    yandexEngine.sourceId = '';
+    yandexEngine.trackId = '';
+    yandexEngine.status = 'IDLE';
+    yandexEngine.pendingPause = false;
+  }
+
+  function pauseYandexEngine() {
+    clearTimeout(yandexEngine.failureTimer);
+    yandexEngine.pendingPause = true;
+    yandexPost({ source: 'EXTERNAL_PLAYER', type: 'PAUSE' });
+    if (yandexEngine.status === 'PLAYING') yandexEngine.status = 'PAUSED';
+  }
+
+  function resumeYandexEngine() {
+    const track = currentTrack();
+    const trackId = yandexTrackId(track);
+    if (!trackId || !yandexEngine.iframe || yandexEngine.sourceId !== trackId) { startYandexTrack(trackId); return; }
+    yandexEngine.pendingPause = false;
+    yandexPost({ source: 'EXTERNAL_PLAYER', type: 'RESUME' });
+  }
+
+  function handleYandexMessage(event) {
+    if (event.origin !== 'https://music.yandex.ru') return;
+    const frame = yandexEngine.iframe;
+    if (!frame || event.source !== frame.contentWindow) return;
+    const data = event.data;
+    if (!data) return;
+    if (data.source === 'EXTERNAL_PLAYER') {
+      if (data.type === 'PAUSE') yandexEngine.pendingPause = true;
+      if (data.type === 'RESUME' && player.playing) yandexEngine.pendingPause = false;
+      return;
+    }
+    if (data.source !== 'YANDEX_MUSIC') return;
+    if (data.type === 'READY') {
+      yandexEngine.ready = true;
+      if (yandexEngine.pendingPause) {
+        if (player.playing) yandexPost({ source: 'EXTERNAL_PLAYER', type: 'RESUME' });
+        else yandexPost({ source: 'EXTERNAL_PLAYER', type: 'PAUSE' });
+      }
+      return;
+    }
+    if (data.type === 'STATE') {
+      const payload = data.payload || {};
+      const status = String(payload.status || 'IDLE');
+      yandexEngine.status = status;
+      if (status === 'PLAYING') {
+        clearTimeout(yandexEngine.failureTimer);
+        if (!player.playing) {
+          yandexEngine.pendingPause = true;
+          yandexPost({ source: 'EXTERNAL_PLAYER', type: 'PAUSE' });
+          syncDock();
+          return;
+        }
+        yandexEngine.pendingPause = false;
+        const active = currentTrack();
+        if (!active || !hasYandex(active)) return;
+        player.loading = false;
+        player.error = '';
+        syncDock();
+        return;
+      }
+      if (status === 'PAUSED' || status === 'STOPPED') {
+        if (player.playing && yandexEngine.pendingPause) {
+          yandexEngine.status = 'LOADING';
+          resumeYandexEngine();
+          return;
+        }
+        syncDock();
+        return;
+      }
+      if (status === 'LOADING') {
+        if (yandexEngine.pendingPause && player.playing) yandexPost({ source: 'EXTERNAL_PLAYER', type: 'RESUME' });
+        return;
+      }
+      if (status === 'ENDED') {
+        clearTimeout(yandexEngine.failureTimer);
+        const active = currentTrack();
+        if (!active || !hasYandex(active) || !player.playing) return;
+        player.playing = false;
+        player.loading = false;
+        yandexEngine.status = 'ENDED';
+        handleEnded();
+        return;
+      }
+      if (status === 'ERROR') {
+        clearTimeout(yandexEngine.failureTimer);
+        player.playing = false;
+        player.loading = false;
+        player.error = 'Яндекс Музыка не смогла воспроизвести трек.';
+        syncDock();
+        announce(player.error);
+      }
+    }
+  }
+
   function openFullSheet(source, title, trigger) {
     if (!source || !source.embedUrl) return;
+    stopYandexEngine();
     pausePreview();
     closeQueue({ restoreFocus: false });
     fullSheet = { source, title, trigger: trigger || null };
@@ -876,7 +1106,7 @@
       iframe.allow = SPOTIFY_ALLOW;
       iframe.allowFullscreen = true;
     } else {
-      iframe.allow = 'autoplay; encrypted-media; fullscreen';
+      iframe.allow = YANDEX_ALLOW;
     }
     fullSheetSlot.appendChild(iframe);
     fullSheetEl.hidden = false;
@@ -948,6 +1178,7 @@
   function reconcilePlayerWithCatalog() {
     if (!releases.length) {
       if (!audio.paused) audio.pause();
+      resetYandexEngine();
       player.release = null;
       player.trackIndex = -1;
       loadedKey = '';
@@ -956,13 +1187,14 @@
       return;
     }
     const currentRelease = player.release ? releases.find((release) => release.url === player.release.url) : null;
-    if (currentRelease && hasPreview(releaseTracks(currentRelease)[player.trackIndex])) {
+    if (currentRelease && isPlayable(releaseTracks(currentRelease)[player.trackIndex])) {
       player.release = currentRelease;
       if (queueOpen) renderQueueContent();
       syncDock();
       return;
     }
     if (!audio.paused) audio.pause();
+    resetYandexEngine();
     loadedKey = '';
     try { audio.removeAttribute('src'); audio.load(); } catch { /* Ignore audio reset errors. */ }
     player.playing = false;
@@ -1139,7 +1371,13 @@
     const release = releases[0];
     if (!release) return;
     const index = firstPlayable(release);
-    if (index >= 0) playTrackFromRelease(release, index);
+    if (index < 0) return;
+    if (player.release && player.release.url === release.url && player.trackIndex === index) {
+      const active = player.playing || (!audio.paused && !audio.ended) || (yandexEngine.iframe && (yandexEngine.status === 'PLAYING' || yandexEngine.status === 'LOADING'));
+      if (active) pausePreview(); else playAudio();
+      return;
+    }
+    playTrackFromRelease(release, index);
   });
 
   playToggle.addEventListener('click', () => {
@@ -1152,7 +1390,7 @@
 
   seekRange.addEventListener('input', () => {
     const track = currentTrack();
-    if (!track || !hasPreview(track) || loadedKey !== trackKey()) return;
+    if (!track || !hasPreview(track) || hasYandex(track) || loadedKey !== trackKey()) return;
     const value = Number(seekRange.value);
     try { audio.currentTime = value; } catch { return; }
     player.currentTime = value;
@@ -1290,12 +1528,16 @@
     }
   });
 
+  window.addEventListener('message', handleYandexMessage);
+
+  /* ---------- Full-version sheet and queue ---------- */
+
   function init() {
     favorites = readFavorites();
     audio.volume = 0.8;
     volumeRange.value = '0.8';
     updateProgress();
-    setupMediaSession();
+    initMediaSession();
     const cached = readCachedCatalog();
     if (cached.length) {
       releases = cached;
