@@ -744,6 +744,7 @@
       player.playing = true;
       const trackId = yandexTrackId(track);
       if (yandexEngine.iframe && yandexEngine.sourceId === trackId && yandexEngine.status === 'PAUSED') resumeYandexEngine();
+      else if (yandexEngine.iframe && yandexEngine.sourceId === trackId && !player.loading) yandexPost({ source: 'EXTERNAL_PLAYER', type: 'RESUME' });
       else startYandexTrack(trackId);
       syncDock();
       return;
@@ -793,7 +794,8 @@
     closeFullSheet({ restoreFocus: false });
     closeQueue({ restoreFocus: false });
     const key = `${release.url}::${index}::${track.previewUrl}`;
-    const sameTrack = player.release && player.release.url === release.url && player.trackIndex === index && (hasYandex(track) ? true : loadedKey === key);
+    const wasSameRelease = Boolean(player.release && player.release.url === release.url && player.trackIndex === index);
+    const sameTrack = wasSameRelease && (hasYandex(track) ? Boolean(yandexEngine.iframe && yandexEngine.sourceId === yandexTrackId(track)) : loadedKey === key);
     player.release = release;
     player.trackIndex = index;
     if (!sameTrack || player.error || hasYandex(track)) {
