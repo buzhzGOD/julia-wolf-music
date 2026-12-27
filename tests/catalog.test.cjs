@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, fullPlaybackSource, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, soundcloudTrackIdForTitle, soundcloudWidgetUrl, fullPlaybackSource, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -249,4 +249,21 @@ test('maps verified official YouTube alternatives for releases unavailable on Ya
   assert.equal(youtubeVideoIdForTitle('In My Room'), '');
   assert.equal(youtubeVideoIdForTitle('WITH ME'), '');
   assert.equal(youtubeVideoIdForTitle('Not an official song'), '');
+});
+
+test('maps free full-length SoundCloud uploads and builds widget URLs from numeric ids', () => {
+  assert.equal(soundcloudTrackIdForTitle('Chlorine'), '824007904');
+  assert.equal(soundcloudTrackIdForTitle('Gigi Hadid (Cami interlude) [feat. Cami Capello]'), '1118396476');
+  assert.equal(soundcloudTrackIdForTitle('Goodnight (Cami interlude) [feat. Cami Capello]'), '1118396512');
+  assert.equal(soundcloudTrackIdForTitle('R.I.P. to the Club'), '1221122917');
+  assert.equal(soundcloudTrackIdForTitle('WITH ME'), '2272909130');
+  assert.equal(soundcloudTrackIdForTitle('WITH ME (Crankdat Remix)'), '2427880494');
+  assert.equal(soundcloudTrackIdForTitle('Play It Safe (Stripped)'), '879463288');
+  assert.equal(soundcloudTrackIdForTitle('Not an official song'), '');
+  assert.equal(soundcloudTrackIdForTitle(''), '');
+
+  const url = soundcloudWidgetUrl('824007904');
+  assert.equal(url, 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F824007904&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false&visual=false&show_artwork=false');
+  assert.equal(soundcloudWidgetUrl('javascript:alert(1)'), '');
+  assert.equal(soundcloudWidgetUrl(''), '');
 });

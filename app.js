@@ -26,6 +26,7 @@
   const showMore = document.getElementById('show-more');
 
   const heroPlay = document.getElementById('hero-play');
+  const heroRandom = document.getElementById('hero-random');
   const heroCover = document.getElementById('hero-cover');
   const heroReleaseTitle = document.getElementById('hero-release-title');
   const heroDate = document.getElementById('hero-release-date');
@@ -92,6 +93,7 @@
   let fullSheet = null;
   let queueOpen = false;
   const yandexEngine = { iframe: null, ready: false, sourceId: '', trackId: '', status: 'IDLE', pendingPause: false, timer: 0, failureTimer: 0 };
+  const scEngine = { frame: null, widget: null, sourceId: '', status: 'IDLE', position: 0, duration: 0, pendingPause: false, failureTimer: 0, apiPromise: null };
 
   function esc(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -139,15 +141,24 @@
     return track && catalog && typeof catalog.yandexTrackIdForTitle === 'function' ? catalog.yandexTrackIdForTitle(track.title) : '';
   }
   function hasYandex(track) {
-    return Boolean(yandexTrackId(track));
+    return Boolean(yandexTrackId(track)) && !hasSoundcloud(track);
+  }
+  function scTrackId(track) {
+    return track && catalog && typeof catalog.soundcloudTrackIdForTitle === 'function' ? catalog.soundcloudTrackIdForTitle(track.title) : '';
+  }
+  function hasSoundcloud(track) {
+    return Boolean(scTrackId(track));
+  }
+  function hasFull(track) {
+    return hasSoundcloud(track) || hasYandex(track);
   }
   function playableIndexes(release) {
     const indexes = [];
-    releaseTracks(release).forEach((track, index) => { if (hasYandex(track) || hasPreview(track)) indexes.push(index); });
+    releaseTracks(release).forEach((track, index) => { if (hasFull(track) || hasPreview(track)) indexes.push(index); });
     return indexes;
   }
   function isPlayable(track) {
-    return Boolean(track && (hasYandex(track) || hasPreview(track)));
+    return Boolean(track && (hasFull(track) || hasPreview(track)));
   }
   function firstPlayable(release) {
     return releaseTracks(release).findIndex(isPlayable);
@@ -624,8 +635,12 @@
     dock.hidden = false;
     const playable = isPlayable(track);
     const key = trackKey();
+    const full = hasFull(track);
+    const soundcloud = hasSoundcloud(track);
     const yandex = hasYandex(track);
-    const loaded = playable && (yandex ? Boolean(yandexEngine.iframe) : loadedKey === key);
+    const loaded = playable && (soundcloud
+      ? Boolean(scEngine.frame && scEngine.sourceId === scTrackId(track))
+      : yandex ? Boolean(yandexEngine.iframe) : loadedKey === key);
     let state = 'paused';
     if (player.error) state = 'error';
     else if (player.loading) state = 'loading';
@@ -636,7 +651,7 @@
     renderDockCover(release);
     dockTrack.textContent = track ? track.title : 'Трек не выбран';
     const releaseLine = catalog.displayTitle(release.title);
-    dockRelease.textContent = player.error || (yandex ? `${releaseLine} · полная версия` : releaseLine);
+    dockRelease.textContent = player.error || (full ? `${releaseLine} · полная версия` : releaseLine);
 
     const playableCount = playableIndexes(release).length;
     prevButton.disabled = playableCount < 2;
@@ -646,12 +661,12 @@
     playToggle.setAttribute('aria-label', !playable
       ? 'Трек недоступен'
       : state === 'loading'
-        ? (yandex ? 'Загрузка полной версии' : 'Загрузка превью')
+        ? (full ? 'Загрузка полной версии' : 'Загрузка превью')
         : state === 'playing'
           ? 'Пауза'
           : state === 'error'
-            ? (yandex ? 'Повторить полную версию' : 'Повторить превью')
-            : (yandex ? 'Воспроизвести полную версию' : 'Воспроизвести превью'));
+            ? (full ? 'Повторить полную версию' : 'Повторить превью')
+            : (full ? 'Воспроизвести полную версию' : 'Воспроизвести превью'));
     queueButton.disabled = releaseTracks(release).length === 0;
     seekRange.disabled = !playable || !loaded;
 
@@ -670,15 +685,19 @@
   function updateProgress() {
     const track = currentTrack();
     const yandex = hasYandex(track);
-    const available = Boolean(track && (yandex || hasPreview(track)));
-    const loaded = available && (yandex ? Boolean(yandexEngine.iframe) : loadedKey === trackKey());
-    const metaDuration = !yandex && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
-    const duration = loaded && metaDuration ? metaDuration : (player.duration > 0 ? player.duration : 30);
-    const rawCurrent = yandex ? 0 : (loaded ? audio.currentTime || 0 : player.currentTime || 0);
-    const current = available ? Math.min(Math.max(rawCurrent, 0), duration) : 0;
+    const soundcloud = hasSoundcloud(track);
+    const available = Boolean(track && (hasFull(track) || hasPreview(track)));
+    const scLoaded = soundcloud && Boolean(scEngine.frame && scEngine.sourceId === scTrackId(track));
+    const loaded = available && (soundcloud ? scLoaded : yandex ? Boolean(yandexEngine.iframe) : loadedKey === trackKey());
+    const metaDuration = !yandex && !soundcloud && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const duration = soundcloud
+      ? (scLoaded && scEngine.duration > 0 ? scEngine.duration : 0)
+      : loaded && metaDuration ? metaDuration : (player.duration > 0 ? player.duration : 30);
+    const rawCurrent = yandex ? 0 : soundcloud ? (scLoaded ? scEngine.position : 0) : (loaded ? audio.currentTime || 0 : player.currentTime || 0);
+    const current = available ? Math.min(Math.max(rawCurrent, 0), duration || 0) : 0;
 
     currentTimeEl.textContent = formatTime(current);
-    totalTimeEl.textContent = formatTime(duration);
+    totalTimeEl.textContent = formatTime(duration || 0);
     seekRange.max = String(duration);
     seekRange.value = String(current);
     seekRange.style.setProperty('--fill', `${duration > 0 ? Math.min(100, (current / duration) * 100) : 0}%`);
@@ -732,12 +751,214 @@
     }
   }
 
+  /* ---------- SoundCloud full-track engine ---------- */
+
+  function loadScApi() {
+    if (window.SC && window.SC.Widget) return Promise.resolve(window.SC);
+    if (scEngine.apiPromise) return scEngine.apiPromise;
+    scEngine.apiPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://w.soundcloud.com/player/api.js';
+      script.async = true;
+      script.onload = () => {
+        if (window.SC && window.SC.Widget) resolve(window.SC);
+        else reject(new Error('SoundCloud API unavailable'));
+      };
+      script.onerror = () => reject(new Error('SoundCloud API failed'));
+      document.head.appendChild(script);
+    }).catch((error) => {
+      scEngine.apiPromise = null;
+      throw error;
+    });
+    return scEngine.apiPromise;
+  }
+
+  function scFail(message) {
+    clearTimeout(scEngine.failureTimer);
+    const active = currentTrack();
+    if (!active || !hasSoundcloud(active) || scEngine.sourceId !== scTrackId(active)) return;
+    player.playing = false;
+    player.loading = false;
+    player.error = message || 'Полная версия не запустилась. Проверьте связь с SoundCloud.';
+    syncDock();
+    announce(player.error);
+  }
+
+  function armScFailure(trackId) {
+    clearTimeout(scEngine.failureTimer);
+    scEngine.failureTimer = setTimeout(() => {
+      if (scEngine.sourceId !== trackId || scEngine.status === 'PLAYING') return;
+      scFail();
+    }, 10000);
+  }
+
+  function stopScEngine() {
+    clearTimeout(scEngine.failureTimer);
+    if (scEngine.frame) {
+      if (scEngine.widget) {
+        try { scEngine.widget.pause(); } catch { /* Ignore widget pause errors. */ }
+      }
+      if (scEngine.frame.parentNode) scEngine.frame.remove();
+    }
+    scEngine.frame = null;
+    scEngine.widget = null;
+    scEngine.sourceId = '';
+    scEngine.status = 'IDLE';
+    scEngine.position = 0;
+    scEngine.duration = 0;
+    scEngine.pendingPause = false;
+  }
+
+  function resetScEngine() {
+    stopScEngine();
+    setTimeout(() => { syncDock(); }, 0);
+  }
+
+  function refreshScDuration(widget) {
+    if (typeof widget.getDuration !== 'function') return;
+    widget.getDuration((ms) => {
+      if (scEngine.widget !== widget) return;
+      const seconds = Number(ms) / 1000;
+      if (Number.isFinite(seconds) && seconds > 0) {
+        scEngine.duration = seconds;
+        updateProgress();
+      }
+    });
+  }
+
+  function bindScWidget(widget, trackId) {
+    const SC = window.SC;
+    if (!SC || !SC.Widget || !SC.Widget.Events) return;
+    const events = SC.Widget.Events;
+    const isCurrent = () => scEngine.widget === widget && scEngine.sourceId === trackId;
+    widget.bind(events.READY, () => {
+      if (!isCurrent()) return;
+      refreshScDuration(widget);
+      if (scEngine.pendingPause && !player.playing) widget.pause();
+    });
+    widget.bind(events.PLAY, () => {
+      if (!isCurrent()) return;
+      scEngine.status = 'PLAYING';
+      clearTimeout(scEngine.failureTimer);
+      refreshScDuration(widget);
+      if (!player.playing || scEngine.pendingPause) {
+        scEngine.pendingPause = true;
+        widget.pause();
+        return;
+      }
+      player.loading = false;
+      player.playing = true;
+      player.started = true;
+      player.error = '';
+      syncDock();
+    });
+    widget.bind(events.RESUME, () => {
+      if (!isCurrent()) return;
+      scEngine.status = 'PLAYING';
+      clearTimeout(scEngine.failureTimer);
+      if (!player.playing || scEngine.pendingPause) {
+        scEngine.pendingPause = true;
+        widget.pause();
+        return;
+      }
+      player.loading = false;
+      player.playing = true;
+      player.started = true;
+      player.error = '';
+      syncDock();
+    });
+    widget.bind(events.PAUSE, () => {
+      if (!isCurrent()) return;
+      scEngine.status = 'PAUSED';
+      if (!player.playing) scEngine.pendingPause = false;
+      syncDock();
+    });
+    widget.bind(events.PLAY_PROGRESS, (payload) => {
+      if (!isCurrent()) return;
+      const ms = Number(payload && payload.currentPosition);
+      if (!Number.isFinite(ms)) return;
+      scEngine.position = ms / 1000;
+      const active = currentTrack();
+      if (active && hasSoundcloud(active) && scTrackId(active) === trackId) updateProgress();
+    });
+    widget.bind(events.SEEK, () => {
+      if (!isCurrent()) return;
+      updateProgress();
+    });
+    widget.bind(events.FINISH, () => {
+      if (!isCurrent()) return;
+      scEngine.status = 'FINISHED';
+      scEngine.position = scEngine.duration || 0;
+      if (player.playing) handleEnded();
+      else syncDock();
+    });
+    widget.bind(events.ERROR, () => {
+      if (!isCurrent()) return;
+      scEngine.status = 'ERROR';
+      scFail('Полная версия не загрузилась. Попробуйте ещё раз.');
+    });
+  }
+
+  function startScTrack(trackId) {
+    const url = catalog && typeof catalog.soundcloudWidgetUrl === 'function' ? catalog.soundcloudWidgetUrl(trackId) : '';
+    if (!url) { scFail(); return; }
+    clearTimeout(scEngine.failureTimer);
+    loadScApi().then((SC) => {
+      const active = currentTrack();
+      if (!active || scTrackId(active) !== trackId || !player.playing) return;
+      stopScEngine();
+      const frame = document.createElement('iframe');
+      frame.title = 'SoundCloud: полные версии';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.tabIndex = -1;
+      frame.width = '320';
+      frame.height = '220';
+      frame.allow = 'autoplay';
+      frame.className = 'sc-engine';
+      frame.src = url;
+      document.body.appendChild(frame);
+      scEngine.frame = frame;
+      scEngine.sourceId = trackId;
+      scEngine.status = 'LOADING';
+      scEngine.position = 0;
+      scEngine.duration = 0;
+      scEngine.pendingPause = false;
+      const widget = SC.Widget(frame);
+      scEngine.widget = widget;
+      bindScWidget(widget, trackId);
+      armScFailure(trackId);
+      syncDock();
+    }).catch(() => scFail());
+  }
+
   function playAudio() {
     const track = currentTrack();
     if (!isPlayable(track)) return;
     if (fullSheet) closeFullSheet({ restoreFocus: false });
     player.error = '';
+    if (hasSoundcloud(track)) {
+      if (!audio.paused) audio.pause();
+      stopYandexEngine();
+      loadedKey = '';
+      player.loading = true;
+      player.playing = true;
+      const trackId = scTrackId(track);
+      const currentSc = Boolean(scEngine.frame && scEngine.sourceId === trackId && scEngine.widget);
+      if (currentSc) {
+        scEngine.pendingPause = false;
+        if (scEngine.status !== 'PLAYING') {
+          scEngine.status = 'LOADING';
+          scEngine.widget.play();
+          armScFailure(trackId);
+        }
+      } else {
+        startScTrack(trackId);
+      }
+      syncDock();
+      return;
+    }
     if (hasYandex(track)) {
+      stopScEngine();
       if (!audio.paused) audio.pause();
       loadedKey = '';
       player.loading = true;
@@ -750,6 +971,7 @@
       return;
     }
     stopYandexEngine();
+    stopScEngine();
     const key = trackKey();
     if (player.error || loadedKey !== key) loadTrack();
     player.error = '';
@@ -783,6 +1005,11 @@
   function pausePreview() {
     if (!audio.paused) audio.pause();
     if (yandexEngine.iframe) pauseYandexEngine();
+    if (scEngine.frame && scEngine.widget) {
+      scEngine.pendingPause = true;
+      if (scEngine.status === 'PLAYING') scEngine.status = 'PAUSED';
+      scEngine.widget.pause();
+    }
     player.playing = false;
     player.loading = false;
     syncDock();
@@ -795,7 +1022,9 @@
     closeQueue({ restoreFocus: false });
     const key = `${release.url}::${index}::${track.previewUrl}`;
     const wasSameRelease = Boolean(player.release && player.release.url === release.url && player.trackIndex === index);
-    const sameTrack = wasSameRelease && (hasYandex(track) ? Boolean(yandexEngine.iframe && yandexEngine.sourceId === yandexTrackId(track)) : loadedKey === key);
+    const sameTrack = wasSameRelease && (hasSoundcloud(track)
+      ? Boolean(scEngine.frame && scEngine.sourceId === scTrackId(track))
+      : hasYandex(track) ? Boolean(yandexEngine.iframe && yandexEngine.sourceId === yandexTrackId(track)) : loadedKey === key);
     player.release = release;
     player.trackIndex = index;
     if (!sameTrack || player.error || hasYandex(track)) {
@@ -813,7 +1042,8 @@
     if (!release || playableIndexes(release).length === 0) return;
     if (player.release && player.release.url === release.url) {
       const yandexActive = Boolean(yandexEngine.iframe && (yandexEngine.status === 'PLAYING' || yandexEngine.status === 'LOADING'));
-      const active = player.playing || yandexActive || (!audio.paused && !audio.ended);
+      const scActive = Boolean(scEngine.frame && (scEngine.status === 'PLAYING' || scEngine.status === 'LOADING'));
+      const active = player.playing || yandexActive || scActive || (!audio.paused && !audio.ended);
       if (active) { pausePreview(); return; }
       if (isPlayable(releaseTracks(release)[player.trackIndex])) { playAudio(); return; }
     }
@@ -846,15 +1076,26 @@
     player.currentTime = 0;
     try { audio.currentTime = 0; } catch { /* Ignore ended media reset issues. */ }
     syncDock();
-    announce('Очередь превью завершена');
+    announce('Очередь завершена');
   }
 
   function seekTo(seconds) {
     const track = currentTrack();
-    if (!track || !hasPreview(track) || hasYandex(track)) return;
+    if (!track) return;
+    const target = Math.max(0, Number(seconds) || 0);
+    if (hasSoundcloud(track)) {
+      if (!scEngine.frame || scEngine.sourceId !== scTrackId(track) || !scEngine.widget) return;
+      const limit = scEngine.duration > 0 ? scEngine.duration : target;
+      const clamped = Math.min(target, limit);
+      scEngine.position = clamped;
+      player.currentTime = clamped;
+      scEngine.widget.seekTo(Math.round(clamped * 1000));
+      updateProgress();
+      return;
+    }
+    if (!hasPreview(track) || hasYandex(track)) return;
     const loaded = loadedKey === trackKey();
     if (!loaded) return;
-    const target = Math.max(0, Number(seconds) || 0);
     const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
     const clamped = Math.min(target, duration);
     try { audio.currentTime = clamped; } catch { return; }
@@ -872,7 +1113,7 @@
       return `<li class="queue-item"><button type="button" class="queue-track${available ? '' : ' is-unavailable'}" data-queue-index="${index}" aria-current="false" ${available ? '' : 'disabled'}>
         <span class="track-num">${num}</span>
         <span class="track-name">${esc(track.title)}</span>
-        <span class="queue-mark">${available ? (hasYandex(track) ? 'полная' : '30 сек') : 'нет'}</span>
+        <span class="queue-mark">${available ? (hasFull(track) ? 'полная' : '30 сек') : 'нет'}</span>
       </button></li>`;
     }).join('');
   }
@@ -904,6 +1145,7 @@
   }
 
   function fullSourceFor(track, release) {
+    if (hasSoundcloud(track)) return null;
     const yandexId = yandexTrackId(track);
     if (yandexId && typeof catalog.yandexEngineEmbedUrl === 'function') {
       const embedUrl = catalog.yandexEngineEmbedUrl(yandexId, window.location.origin);
@@ -1087,6 +1329,7 @@
   function openFullSheet(source, title, trigger) {
     if (!source || !source.embedUrl) return;
     stopYandexEngine();
+    stopScEngine();
     pausePreview();
     closeQueue({ restoreFocus: false });
     fullSheet = { source, title, trigger: trigger || null };
@@ -1181,6 +1424,7 @@
     if (!releases.length) {
       if (!audio.paused) audio.pause();
       resetYandexEngine();
+      resetScEngine();
       player.release = null;
       player.trackIndex = -1;
       loadedKey = '';
@@ -1197,6 +1441,7 @@
     }
     if (!audio.paused) audio.pause();
     resetYandexEngine();
+    resetScEngine();
     loadedKey = '';
     try { audio.removeAttribute('src'); audio.load(); } catch { /* Ignore audio reset errors. */ }
     player.playing = false;
@@ -1375,12 +1620,31 @@
     const index = firstPlayable(release);
     if (index < 0) return;
     if (player.release && player.release.url === release.url && player.trackIndex === index) {
-      const active = player.playing || (!audio.paused && !audio.ended) || (yandexEngine.iframe && (yandexEngine.status === 'PLAYING' || yandexEngine.status === 'LOADING'));
+      const active = player.playing || (!audio.paused && !audio.ended)
+        || (yandexEngine.iframe && (yandexEngine.status === 'PLAYING' || yandexEngine.status === 'LOADING'))
+        || (scEngine.frame && (scEngine.status === 'PLAYING' || scEngine.status === 'LOADING'));
       if (active) pausePreview(); else playAudio();
       return;
     }
     playTrackFromRelease(release, index);
   });
+
+  function playRandomTrack() {
+    const pool = [];
+    releases.forEach((release) => {
+      playableIndexes(release).forEach((index) => pool.push({ release, index }));
+    });
+    if (!pool.length) return;
+    let pick = pool[Math.floor(Math.random() * pool.length)];
+    const current = player.release ? { release: player.release, index: player.trackIndex } : null;
+    if (pool.length > 1 && current) {
+      const filtered = pool.filter((item) => !(item.release.url === current.release.url && item.index === current.index));
+      pick = filtered[Math.floor(Math.random() * filtered.length)] || pick;
+    }
+    playTrackFromRelease(pick.release, pick.index);
+    announce(`Случайный трек: ${releaseTracks(pick.release)[pick.index]?.title || ''}`);
+  }
+  if (heroRandom) heroRandom.addEventListener('click', playRandomTrack);
 
   playToggle.addEventListener('click', () => {
     const active = player.playing || (!audio.paused && !audio.ended);
@@ -1391,16 +1655,14 @@
   nextButton.addEventListener('click', () => stepTrack(1));
 
   seekRange.addEventListener('input', () => {
-    const track = currentTrack();
-    if (!track || !hasPreview(track) || hasYandex(track) || loadedKey !== trackKey()) return;
-    const value = Number(seekRange.value);
-    try { audio.currentTime = value; } catch { return; }
-    player.currentTime = value;
-    updateProgress();
+    seekTo(Number(seekRange.value));
   });
   volumeRange.addEventListener('input', () => {
     const value = Math.min(1, Math.max(0, Number(volumeRange.value) || 0));
     audio.volume = value;
+    if (scEngine.widget) {
+      try { scEngine.widget.setVolume(Math.round(value * 100)); } catch { /* Ignore volume errors. */ }
+    }
     updateProgress();
   });
 
@@ -1502,13 +1764,19 @@
 
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === '/') {
-      const active = document.activeElement;
-      const tag = active ? active.tagName : '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable)) return;
+    const focused = document.activeElement;
+    const focusedTag = focused ? focused.tagName : '';
+    const typing = focusedTag === 'INPUT' || focusedTag === 'TEXTAREA' || focusedTag === 'SELECT' || (focused && focused.isContentEditable);
+    if (event.key === '/' && !typing) {
       event.preventDefault();
       searchInput.focus();
       searchInput.select();
+      return;
+    }
+    if ((event.key === ' ' || event.code === 'Space') && !typing && focusedTag !== 'BUTTON' && focusedTag !== 'A') {
+      if (!player.release || !isPlayable(currentTrack())) return;
+      event.preventDefault();
+      if (player.playing) pausePreview(); else playAudio();
       return;
     }
     if (event.key !== 'Escape') return;

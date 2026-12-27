@@ -74,9 +74,10 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /--dock:\s*#151219/i);
   assert.match(styles, /--lime:\s*#D8F36A/i);
   assert.doesNotMatch(styles, /\.platform-card|\.artist-player|\.top-listen/);
-  assert.match(styles, /\.yandex-engine\s*\{/);
+  assert.match(styles, /\.yandex-engine[^{]*\{/);
+  assert.match(styles, /\.sc-engine[^{]*\{[\s\S]*?left:\s*-9999px/);
 
-  assert.match(worker, /julia-wolf-shell-v11/);
+  assert.match(worker, /julia-wolf-shell-v12/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
@@ -106,6 +107,34 @@ test('Yandex full versions play through the hidden engine controlled by the dock
   assert.match(app, /function fullSourceFor\(track, release\)/);
   assert.match(app, /if \(hasYandex\(track\)\) \{/);
   assert.match(app, /window\.addEventListener\('message', handleYandexMessage\)/);
+});
+
+test('SoundCloud full tracks play first through the hidden widget engine', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /function hasSoundcloud\(track\)/);
+  assert.match(app, /function loadScApi\(\)/);
+  assert.match(app, /https:\/\/w\.soundcloud\.com\/player\/api\.js/);
+  assert.match(app, /catalog\.soundcloudWidgetUrl\(trackId\)/);
+  assert.match(app, /SC\.Widget\(frame\)/);
+  assert.match(app, /events\.PLAY_PROGRESS/);
+  assert.match(app, /events\.FINISH/);
+  assert.match(app, /widget\.seekTo\(Math\.round\(clamped \* 1000\)\)/);
+  assert.match(app, /className = 'sc-engine'/);
+  assert.match(app, /if \(hasSoundcloud\(track\)\) return null;/);
+  assert.match(htmlMeta(), /preconnect" href="https:\/\/w\.soundcloud\.com"/);
+  function htmlMeta() { return fs.readFileSync(path.join(root, 'index.html'), 'utf8'); }
+});
+
+test('minimal quick-access controls: cover play, random track and compact grid', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(html, /id="hero-random"[\s\S]*?<span>Случайный<\/span>/);
+  assert.match(app, /function playRandomTrack\(\)/);
+  assert.match(app, /heroRandom\.addEventListener\('click', playRandomTrack\)/);
+  assert.match(styles, /\.cover-button \.cover-play\s*\{[^}]*opacity:\s*1/s);
+  assert.match(styles, /\.release-grid\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/s);
+  assert.match(styles, /\.hero-random\s*\{[^}]*border-radius:\s*999px/s);
 });
 
 test('desktop shortcut uses the public URL and a portable icon name', () => {

@@ -131,6 +131,33 @@
     'in my room (acoustic)': '5wht91j4wnPotO8iClHkI3',
     "jennifer's body": '7Cs6hyQ9Ecyjejra0PTJnl',
   };
+  // Official SoundCloud uploads with public playback policy (full length, free, seekable).
+  const SOUNDCLOUD_TRACKS = {
+    'captions': '824011837',
+    'checkmate': '1111476343',
+    'chlorine': '824007904',
+    'falling in love': '1105446796',
+    'ghost': '824013529',
+    'gigi hadid (cami interlude) (feat. cami capello)': '1118396476',
+    'girls in purgatory': '1109713141',
+    'goodnight (cami interlude) (feat. cami capello)': '1118396512',
+    'high waist jeans': '940608523',
+    'hoops': '923441338',
+    'hydra': '993859198',
+    'immortale': '824006779',
+    'in my way': '1040690209',
+    'nikes': '1109618332',
+    'pillow': '824922355',
+    'play dead': '846939211',
+    'play it safe': '824012377',
+    'play it safe (stripped)': '879463288',
+    'r.i.p. to the club': '1221122917',
+    'resting b*tch face: part 2': '1078545859',
+    'styrofoam cup': '884123758',
+    'villain': '965275687',
+    'with me': '2272909130',
+    'with me (crankdat remix)': '2427880494',
+  };
 
   const collapse = (value) => String(value || '').replace(/\s+/g, ' ').trim();
   const normTitle = (value) => collapse(value).toLocaleLowerCase('ru')
@@ -172,6 +199,15 @@
   function spotifyTrackIdForTitle(title) {
     const key = collapse(title).toLocaleLowerCase('ru');
     return isSpotifyId(SPOTIFY_TRACKS[key]) ? SPOTIFY_TRACKS[key] : '';
+  }
+  const isSoundCloudId = (value) => /^\d{6,12}$/.test(value || '');
+  function soundcloudTrackIdForTitle(title) {
+    const id = SOUNDCLOUD_TRACKS[normTitle(title)];
+    return isSoundCloudId(id) ? id : '';
+  }
+  function soundcloudWidgetUrl(id) {
+    if (!isSoundCloudId(id)) return '';
+    return `https://w.soundcloud.com/player/?url=${encodeURIComponent(`https://api.soundcloud.com/tracks/${id}`)}&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false&visual=false&show_artwork=false`;
   }
   function yandexAlbumIdForTitle(title) {
     const id = YANDEX_ALBUMS[normTitle(title)];
@@ -312,6 +348,7 @@
     spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle,
     youtubeEmbedUrl, youtubeVideoIdForTitle,
     yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle,
+    soundcloudTrackIdForTitle, soundcloudWidgetUrl,
     fullPlaybackSource,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
