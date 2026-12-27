@@ -1232,5 +1232,8 @@ svg { display: block; }
   .catalog-bar { top: 6px; margin: 10px 0 0; padding: 7px 8px; }
   .release-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; margin-top: 18px; }
   .footer-inner { grid-template-columns: minmax(0, 1fr); }
+  #prev-button,
+  #next-button { min-width: 38px; min-height: 38px; }
+  #queue-button { min-height: 38px; }
 }
 
