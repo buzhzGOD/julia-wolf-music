@@ -243,13 +243,15 @@
   ];
   const YT_AUDIO_ITAGS = ['139', '140', '249', '250', '251'];
   // Quality presets: primary itag first, then a compatible fallback itag.
+  // lossless = best available stream (Opus 160k VBR), high = AAC 128k, low = AAC 48k.
   const YT_QUALITIES = {
-    high: ['251', '140'],
-    standard: ['140', '139'],
+    lossless: ['251', '140'],
+    high: ['140', '139'],
     low: ['139', '140'],
   };
   function ytQualityKey(value) {
-    return typeof value === 'string' && Object.prototype.hasOwnProperty.call(YT_QUALITIES, value) ? value : 'high';
+    const key = value === 'standard' ? 'high' : value;
+    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(YT_QUALITIES, key) ? key : 'lossless';
   }
   function ytQualityItagChain(quality) {
     return YT_QUALITIES[ytQualityKey(quality)].slice();

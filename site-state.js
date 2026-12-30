@@ -61,10 +61,11 @@
   function saveCatalog(storage, catalog) { writeArray(storage, CATALOG_KEY, catalog); }
 
   const QUALITY_KEY = 'julia-wolf-quality';
-  const QUALITIES = ['high', 'standard', 'low'];
+  const QUALITIES = ['lossless', 'high', 'low'];
   function readQuality(storage) {
     try {
       const value = storage.getItem(QUALITY_KEY);
+      if (value === 'standard') return 'high';
       return QUALITIES.includes(value) ? value : '';
     } catch {
       return '';

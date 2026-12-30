@@ -287,16 +287,19 @@ test('maps full-length audio for every catalog title and builds proxy stream URL
   assert.deepEqual(youtubeAudioUrls('bad'), []);
 });
 
-test('builds quality tiers with compatible itag fallbacks', () => {
-  assert.deepEqual(ytQualityItagChain('high'), ['251', '140']);
-  assert.deepEqual(ytQualityItagChain('standard'), ['140', '139']);
+test('builds Apple Music-style quality tiers with compatible itag fallbacks', () => {
+  assert.deepEqual(ytQualityItagChain('lossless'), ['251', '140']);
+  assert.deepEqual(ytQualityItagChain('high'), ['140', '139']);
   assert.deepEqual(ytQualityItagChain('low'), ['139', '140']);
+  assert.deepEqual(ytQualityItagChain('standard'), ['140', '139']);
+  assert.equal(ytQualityKey('lossless'), 'lossless');
   assert.equal(ytQualityKey('low'), 'low');
-  assert.equal(ytQualityKey('bogus'), 'high');
-  assert.equal(ytQualityKey(''), 'high');
+  assert.equal(ytQualityKey('standard'), 'high');
+  assert.equal(ytQualityKey('bogus'), 'lossless');
+  assert.equal(ytQualityKey(''), 'lossless');
 
-  const high = youtubeAudioUrls('S6XpZqs6WY4', '251');
-  assert.equal(high[0], 'https://yt.chocolatemoo53.com/latest_version?id=S6XpZqs6WY4&itag=251&local=true');
+  const lossless = youtubeAudioUrls('S6XpZqs6WY4', '251');
+  assert.equal(lossless[0], 'https://yt.chocolatemoo53.com/latest_version?id=S6XpZqs6WY4&itag=251&local=true');
   const low = youtubeAudioUrls('S6XpZqs6WY4', '139');
   assert.equal(low[0], 'https://yt.chocolatemoo53.com/latest_version?id=S6XpZqs6WY4&itag=139&local=true');
   assert.equal(youtubeAudioUrls('S6XpZqs6WY4', '999')[0].includes('itag=140'), true);

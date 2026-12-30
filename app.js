@@ -78,7 +78,7 @@
   let renderedReleases = [];
   let favorites = [];
   let trackFavorites = [];
-  let audioQuality = 'high';
+  let audioQuality = 'lossless';
   let playbackMode = 'release';
   let sortMode = 'new';
   let repeatMode = 'off';
@@ -1159,7 +1159,7 @@
 
   function applyQualityChange() {
     if (!qualitySelect) return;
-    const next = catalog && typeof catalog.ytQualityKey === 'function' ? catalog.ytQualityKey(qualitySelect.value) : 'high';
+    const next = catalog && typeof catalog.ytQualityKey === 'function' ? catalog.ytQualityKey(qualitySelect.value) : 'lossless';
     audioQuality = next;
     if (storage && typeof storage.saveQuality === 'function') storage.saveQuality(localStorage, audioQuality);
     const option = qualitySelect.options[qualitySelect.selectedIndex];
@@ -2320,7 +2320,7 @@
     favorites = readFavorites();
     trackFavorites = readTrackFavorites();
     const savedQuality = storage && typeof storage.readQuality === 'function' ? storage.readQuality(localStorage) : '';
-    audioQuality = catalog && typeof catalog.ytQualityKey === 'function' ? catalog.ytQualityKey(savedQuality || 'high') : 'high';
+    audioQuality = catalog && typeof catalog.ytQualityKey === 'function' ? catalog.ytQualityKey(savedQuality || 'lossless') : 'lossless';
     if (qualitySelect) qualitySelect.value = audioQuality;
     const initialQuery = new URLSearchParams(window.location.search).get('q');
     if (initialQuery) { searchInput.value = initialQuery; showAll = true; }

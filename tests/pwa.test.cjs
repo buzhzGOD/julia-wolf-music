@@ -77,7 +77,7 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /\.yandex-engine[^{]*\{/);
   assert.match(styles, /\.sc-engine[^{]*\{[\s\S]*?left:\s*-9999px/);
 
-  assert.match(worker, /julia-wolf-shell-v17/);
+  assert.match(worker, /julia-wolf-shell-v18/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
@@ -226,11 +226,11 @@ test('quality selector switches stream bitrate and persists the choice', () => {
   const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
   const state = fs.readFileSync(path.join(root, 'site-state.js'), 'utf8');
   assert.match(html, /id="quality-select"/);
-  assert.match(html, /<option value="high" selected>Высокое · 160 кбит\/с<\/option>/);
-  assert.match(html, /<option value="standard">Стандарт · 128 кбит\/с<\/option>/);
+  assert.match(html, /<option value="lossless" selected>Lossless · макс\. качество<\/option>/);
+  assert.match(html, /<option value="high">Высокое · 128 кбит\/с<\/option>/);
   assert.match(html, /<option value="low">Эконом · 48 кбит\/с<\/option>/);
   assert.match(app, /const qualitySelect = document\.getElementById\('quality-select'\);/);
-  assert.match(app, /let audioQuality = 'high';/);
+  assert.match(app, /let audioQuality = 'lossless';/);
   assert.match(app, /function applyQualityChange\(\)/);
   assert.match(app, /catalog\.ytQualityItagChain\(audioQuality\)/);
   assert.match(app, /catalog\.ytAudioUrls\(id, itag\)/);
