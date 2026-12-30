@@ -28,6 +28,7 @@
   const playLiked = document.getElementById('play-liked');
 
   const heroPlay = document.getElementById('hero-play');
+  const heroAll = document.getElementById('hero-all');
   const heroRandom = document.getElementById('hero-random');
   const heroCover = document.getElementById('hero-cover');
   const heroReleaseTitle = document.getElementById('hero-release-title');
@@ -378,10 +379,12 @@
       heroDate.textContent = 'Свежие релизы';
       heroPlay.disabled = true;
       heroPlay.setAttribute('aria-label', 'Слушать последний релиз');
+      if (heroAll) heroAll.disabled = true;
       return;
     }
     const title = catalog.displayTitle(release.title);
     const playable = firstPlayable(release) >= 0;
+    if (heroAll) heroAll.disabled = !releases.some((item) => playableIndexes(item).length > 0);
     heroReleaseTitle.textContent = title;
     heroDate.textContent = heroDateLabel(release.date);
     heroPlay.disabled = !playable;
@@ -432,7 +435,7 @@
     }).join('');
     return `<div class="track-panel-head">
         <p class="track-panel-title">Треки · ${tracks.length}</p>
-        <p class="track-panel-note">Полная версия в плеере · где нет — превью 30 секунд</p>
+        <p class="track-panel-note">Нажмите на трек — играет полная версия</p>
       </div>
       <ol class="track-list">${rows}</ol>`;
   }
@@ -1966,6 +1969,17 @@
   }
   if (heroRandom) heroRandom.addEventListener('click', playRandomTrack);
 
+  function playAllTracks() {
+    const previousMode = playbackMode;
+    playbackMode = 'all';
+    const pool = globalPool();
+    if (!pool.length) { playbackMode = previousMode; return; }
+    const first = pool[0];
+    playTrackFromRelease(first.release, first.index);
+    announce(`Все треки подряд: ${releaseTracks(first.release)[first.index]?.title || ''}`);
+  }
+  if (heroAll) heroAll.addEventListener('click', playAllTracks);
+
   function cycleRepeat() {
     repeatMode = repeatMode === 'off' ? 'all' : repeatMode === 'all' ? 'one' : 'off';
     syncDock();
@@ -2208,18 +2222,20 @@
   let pendingSeek = 0;
   let selectionApplied = false;
 
-  function selectTrackWithoutPlaying(release, index, position = 0) {
+  function selectTrackWithoutPlaying(release, index, position = 0, options = {}) {
     if (!release || !isPlayable(releaseTracks(release)[index])) return false;
+    const openPanel = options.openPanel !== false;
+    const shouldSyncUrl = options.syncUrl !== false;
     player.release = release;
     player.trackIndex = index;
     player.playing = false;
     player.started = false;
     player.currentTime = Math.max(0, Number(position) || 0);
-    openReleaseUrl = release.url;
+    if (openPanel) openReleaseUrl = release.url;
     loadTrack();
     const track = currentTrack();
     if (track && hasPreview(track) && !hasSoundcloud(track) && !hasYandex(track) && player.currentTime > 0) pendingSeek = player.currentTime;
-    syncUrl();
+    if (shouldSyncUrl) syncUrl();
     return true;
   }
 
@@ -2228,6 +2244,7 @@
     selectionApplied = true;
     const params = new URLSearchParams(window.location.search);
     const linkUrl = params.get('release') || '';
+    const fromLink = Boolean(linkUrl);
     const linkTrack = Number(params.get('track'));
     let release = linkUrl ? releaseByUrl(linkUrl) : null;
     let index = Number.isInteger(linkTrack) && linkTrack >= 0 ? linkTrack : -1;
@@ -2252,8 +2269,9 @@
     let targetIndex = index;
     if (!isPlayable(releaseTracks(release)[targetIndex])) targetIndex = firstPlayable(release);
     if (targetIndex < 0) { syncDock(); return; }
-    selectTrackWithoutPlaying(release, targetIndex, position);
+    selectTrackWithoutPlaying(release, targetIndex, position, { openPanel: fromLink, syncUrl: fromLink });
     render();
+    if (!fromLink) return;
     const card = list.querySelector(`[data-release-url="${CSS.escape ? CSS.escape(release.url) : release.url}"]`);
     if (card) setTimeout(() => card.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'auto' : 'smooth' }), 60);
   }

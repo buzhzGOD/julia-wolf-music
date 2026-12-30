@@ -77,7 +77,7 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /\.yandex-engine[^{]*\{/);
   assert.match(styles, /\.sc-engine[^{]*\{[\s\S]*?left:\s*-9999px/);
 
-  assert.match(worker, /julia-wolf-shell-v15/);
+  assert.match(worker, /julia-wolf-shell-v16/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
@@ -199,4 +199,23 @@ test('upgrade P0-P3: deep links, track favorites, shuffle/repeat, sorting, cover
   assert.ok(fs.existsSync(path.join(root, 'scripts', 'scan-soundcloud.cjs')));
   assert.match(worker, /staleWhileRevalidate/);
   assert.match(worker, /cacheFirst/);
+});
+
+test('polish: play-all action, panel-free state restore and compact mobile catalog bar', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  assert.match(html, /id="hero-all"[\s\S]*?<span>Все треки<\/span>/);
+  assert.match(app, /function playAllTracks\(\)/);
+  assert.match(app, /playbackMode = 'all'/);
+  assert.match(app, /heroAll\.addEventListener\('click', playAllTracks\)/);
+  assert.match(app, /options\.openPanel !== false/);
+  assert.match(app, /if \(openPanel\) openReleaseUrl = release\.url;/);
+  assert.match(app, /if \(shouldSyncUrl\) syncUrl\(\);/);
+  assert.match(app, /\{ openPanel: fromLink, syncUrl: fromLink \}/);
+  assert.match(app, /if \(!fromLink\) return;/);
+  assert.match(app, /Нажмите на трек — играет полная версия/);
+  assert.match(styles, /\.filter-group\s*\{[^}]*flex-wrap:\s*nowrap/s);
+  assert.match(styles, /\.filter-group::-webkit-scrollbar\s*\{\s*display:\s*none;/);
+  assert.match(html, /каждый трек играет целиком прямо на сайте/);
 });
