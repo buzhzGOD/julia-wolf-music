@@ -1432,3 +1432,6 @@ svg { display: block; }
 @media (max-width: 400px) {
   .quality-select { max-width: 118px; font-size: 11px; }
 }
+@media (max-width: 680px) {
+  .dock-extra .dock-chip { min-height: 36px; }
+}

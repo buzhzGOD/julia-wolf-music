@@ -77,7 +77,7 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /\.yandex-engine[^{]*\{/);
   assert.match(styles, /\.sc-engine[^{]*\{[\s\S]*?left:\s*-9999px/);
 
-  assert.match(worker, /julia-wolf-shell-v19/);
+  assert.match(worker, /julia-wolf-shell-v20/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
