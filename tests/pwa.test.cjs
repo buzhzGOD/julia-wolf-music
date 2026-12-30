@@ -77,7 +77,7 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /\.yandex-engine[^{]*\{/);
   assert.match(styles, /\.sc-engine[^{]*\{[\s\S]*?left:\s*-9999px/);
 
-  assert.match(worker, /julia-wolf-shell-v13/);
+  assert.match(worker, /julia-wolf-shell-v14/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
@@ -157,4 +157,32 @@ test('minimal shell keeps a compact hero, sticky catalog bar and no duplicate hi
   assert.doesNotMatch(styles, /\.hero-art|\.hero-star|\.hero-vinyl|\.hero-lead|\.hero-note|\.play-hint|\.source-note|\.release-artist/);
   const mobileRules = styles.slice(styles.indexOf('@media (max-width: 640px)'), styles.indexOf('@media (max-width: 400px)'));
   assert.match(mobileRules, /\.hero-kicker\s*\{\s*display:\s*none;\s*\}/);
+});
+
+test('upgrade P0-P3: deep links, track favorites, shuffle/repeat, sorting, coverage', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const state = fs.readFileSync(path.join(root, 'site-state.js'), 'utf8');
+  const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(app, /function syncUrl\(\)/);
+  assert.match(app, /function applyInitialSelection\(\)/);
+  assert.match(app, /function persistPlayer\(/);
+  assert.match(app, /function toggleTrackFavorite\(/);
+  assert.match(app, /function cycleRepeat\(\)/);
+  assert.match(app, /function poolNeighbor\(/);
+  assert.match(app, /function playLikedTracks\(/);
+  assert.match(app, /ArrowLeft/);
+  assert.match(app, /seekforward/);
+  assert.match(app, /srcset="\$\{esc\(artworkFor\(release\.artwork, 300\)\)\}/);
+  assert.match(state, /julia-wolf-track-favorites/);
+  assert.match(state, /julia-wolf-player/);
+  assert.match(html, /id="shuffle-button"/);
+  assert.match(html, /id="repeat-button"/);
+  assert.match(html, /id="favorite-track-button"/);
+  assert.match(html, /id="sort-select"/);
+  assert.match(html, /data-filter="liked"/);
+  assert.match(html, /id="about"/);
+  assert.ok(fs.existsSync(path.join(root, 'scripts', 'scan-soundcloud.cjs')));
+  assert.match(worker, /staleWhileRevalidate/);
+  assert.match(worker, /cacheFirst/);
 });

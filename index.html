@@ -88,6 +88,7 @@
       </a>
       <nav class="site-nav" aria-label="Основная навигация">
         <a href="#releases">Релизы</a>
+      <a href="#about">Об артисте</a>
         <a href="#official-links" aria-label="Официальные ссылки"><span class="nav-long">Официальные </span><span class="nav-short" aria-hidden="true">Ссылки</span></a>
       </nav>
     </div>
@@ -147,6 +148,15 @@
             <button type="button" class="filter-button" data-filter="favorite" aria-pressed="false">Избранное</button>
             <button type="button" class="filter-button" data-filter="liked" aria-pressed="false">Любимые треки</button>
           </div>
+          <label class="sort-box" for="sort-select">
+            <span class="sr-only">Сортировка релизов</span>
+            <select id="sort-select" class="sort-select" aria-label="Сортировка релизов">
+              <option value="new">Сначала новые</option>
+              <option value="old">Сначала старые</option>
+              <option value="az">По алфавиту</option>
+            </select>
+          </label>
+          <button type="button" id="play-liked" class="play-liked" hidden>▶ Играть любимые</button>
         </div>
 
         <div id="release-list" class="release-grid" aria-busy="true">
@@ -160,6 +170,17 @@
       </div>
     </section>
   </main>
+
+  <section class="about" id="about" aria-labelledby="about-title">
+    <div class="about-inner">
+      <div>
+        <p class="about-kicker">Об артисте</p>
+        <h2 id="about-title">Julia Wolf</h2>
+      </div>
+      <p class="about-text">Американская певица и автор песен из Нью-Йорка. Здесь собраны все её релизы в одном месте: полные версии играют прямо на сайте, а где полный источник недоступен — включается превью на 30 секунд и ссылка на площадку.</p>
+      <a class="about-link" href="https://girlsinpurgatory.com" target="_blank" rel="noopener noreferrer">Официальный сайт <span aria-hidden="true">↗</span><span class="sr-only"> (откроется в новой вкладке)</span></a>
+    </div>
+  </section>
 
   <footer class="site-footer" id="official-links">
     <div class="footer-inner">

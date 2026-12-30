@@ -37,6 +37,8 @@ jobs:
           node --check pwa.js
           node --check sw.js
           python scripts/generate_icons.py
+      - name: Report SoundCloud full-track coverage
+        run: node scripts/scan-soundcloud.cjs
       - name: Stage only public site files
         run: |
           mkdir -p _site

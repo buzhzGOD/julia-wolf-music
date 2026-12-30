@@ -51,3 +51,16 @@ python scripts/generate_icons.py
 - Artist smartlink (Spotify, Instagram, TikTok, X, YouTube, SoundCloud, Discord): https://juliawolf.ffm.to/spotify.OWE
 
 The release list reflects Apple's catalog and may differ by country or omit releases not delivered to Apple Music. Yandex Music and Spotify mappings cover only releases that could be verified, and availability is controlled by each service. Other platform links point to artist-maintained profiles. This is an unofficial fan site and is not affiliated with the artist or label.
+
+
+## Upgrade P0-P3
+
+- **Deep links**: playing a track syncs `?release=<apple url>&track=<index>` to the address bar; opening such a link selects the track, opens the release and scrolls to it without autoplaying.
+- **Track favorites**: the heart on each track row and in the dock stores liked tracks in `localStorage`; the `Любимые треки` filter lists releases with liked tracks and the `▶ Играть любимые` button plays a continuous liked mix.
+- **Shuffle and repeat**: the dock has `Перемешать` (shuffle across the whole catalog) and `Повтор` (off → all → one); previous/next follow the active mode.
+- **Resume**: the last selected release, track, position and volume are stored in `localStorage` and restored paused (without autoplay) on the next visit.
+- **Keyboard and media keys**: Space play/pause, `/` search, arrows seek ±5 s, `M` mute, `F` like the current track; Media Session adds seek forward/backward/seekto.
+- **Sorting and about**: `Сначала новые / Сначала старые / По алфавиту`, compact artist block, `?q=` search prefill and a 404 page with search.
+- **Coverage badge**: every release card shows whether its tracks have full versions (`Полные версии`, `Полные: N/M`) or only 30-second previews.
+- **SoundCloud scanner**: `node scripts/scan-soundcloud.cjs` reports full-track coverage (`24/70`, 34%) and new ALLOW candidates; the catalog workflow runs it on every refresh.
+- **PWA and performance**: artwork `srcset` (300/600/900 px), SW cache-first for fonts/images and stale-while-revalidate for `releases.json` (`julia-wolf-shell-v14`).

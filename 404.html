@@ -7,9 +7,12 @@
   <meta name="robots" content="noindex">
   <title>Страница не найдена — Julia Wolf</title>
   <style>
-    :root { color-scheme: light; --paper: #f7f5f0; --ink: #222220; --muted: #64635c; --accent: #6555d1; --lime: #d8ef7b; --line: #d1cdc1; }
+    :root { color-scheme: light; --paper: #F3EFE8; --ink: #17141B; --muted: #6C6572; --accent: #C92A46; --lime: #D8F36A; --line: #DED7CC; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 85% 12%, #ece8fb 0, transparent 42%), var(--paper); color: var(--ink); font-family: "Onest", "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 85% 12%, #f6e3e6 0, transparent 42%), var(--paper); color: var(--ink); font-family: "Onest", "Segoe UI", system-ui, sans-serif; }
+    form { display: flex; gap: 8px; margin: 0 0 16px; }
+    input { flex: 1; min-width: 0; height: 46px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 15px; }
+    button { height: 46px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
     main { width: min(100%, 620px); }
     .brand { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 48px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 18px; }
     .brand span { color: var(--accent); font-size: 22px; line-height: 1; }
@@ -29,6 +32,10 @@
     <span class="code">404</span>
     <h1>Такой страницы нет</h1>
     <p>Возможно, ссылка устарела или в адресе опечатка. Все релизы и официальные площадки ждут на главной.</p>
+    <form action="/julia-wolf-music/" method="get" role="search">
+      <input type="search" name="q" placeholder="Найти релиз или песню" aria-label="Найти релиз или песню">
+      <button type="submit">Найти</button>
+    </form>
     <a class="button" href="/julia-wolf-music/">На главную</a>
     <hr class="rule">
     <small>Фан-сайт Julia Wolf · не связан с артистом или лейблом</small>

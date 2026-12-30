@@ -24,6 +24,8 @@
   const filterButtons = Array.from(document.querySelectorAll('.filter-button'));
   const countLine = document.getElementById('release-count');
   const showMore = document.getElementById('show-more');
+  const sortSelect = document.getElementById('sort-select');
+  const playLiked = document.getElementById('play-liked');
 
   const heroPlay = document.getElementById('hero-play');
   const heroRandom = document.getElementById('hero-random');
@@ -75,6 +77,7 @@
   let favorites = [];
   let trackFavorites = [];
   let playbackMode = 'release';
+  let sortMode = 'new';
   let repeatMode = 'off';
   let lastSavedAt = 0;
   let lastVolume = 0.8;
@@ -376,7 +379,7 @@
       heroCover.classList.remove('has-image');
       return;
     }
-    const artwork = artworkFor(release.artwork, 200);
+    const artwork = artworkFor(release.artwork, 400);
     const probe = new Image();
     probe.onload = () => {
       if (token !== heroToken) return;
@@ -429,7 +432,7 @@
     const isOpen = openReleaseUrl === release.url;
     const isCurrent = Boolean(player.release && player.release.url === release.url);
     const artwork = release.artwork
-      ? `<img src="${esc(artworkFor(release.artwork, 600))}" alt="" width="600" height="600" loading="lazy" decoding="async">`
+      ? `<img src="${esc(artworkFor(release.artwork, 600))}" srcset="${esc(artworkFor(release.artwork, 300))} 300w, ${esc(artworkFor(release.artwork, 600))} 600w, ${esc(artworkFor(release.artwork, 900))} 900w" sizes="(max-width: 680px) 45vw, (max-width: 1120px) 22vw, 220px" alt="" width="600" height="600" loading="lazy" decoding="async">`
       : '';
     const panelId = `release-panel-${index}`;
     const canPlay = playableIndexes(release).length > 0;
@@ -443,6 +446,9 @@
       : `data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}" aria-label="${esc(coverLabel)}"`;
     const toggleLabel = isOpen ? 'Свернуть' : (tracks.length ? `Треки · ${tracks.length}` : 'Треков пока нет');
     const year = yearLabel(release.date);
+    const fullCount = tracks.filter((track) => hasFull(track)).length;
+    const coverageText = !tracks.length ? '' : fullCount === tracks.length ? 'Полные версии' : fullCount > 0 ? `Полные: ${fullCount}/${tracks.length}` : 'Превью 30 сек';
+    const coverageMarkup = coverageText ? `<span class="coverage-badge${fullCount ? ' is-full' : ''}">${esc(coverageText)}</span>` : '';
     const dateMarkup = release.date && year
       ? `<time datetime="${esc(release.date)}" title="${esc(dateLabel(release.date))}" aria-label="${esc(dateLabel(release.date))}">${year}</time>`
       : '<span>Дата не указана</span>';
@@ -457,7 +463,7 @@
       <div class="release-meta">
         <button type="button" class="release-title-button" data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}" title="Открыть треки релиза">${esc(title)}</button>
         <button type="button" class="favorite-button${isSaved ? ' is-saved' : ''}" data-favorite="${esc(release.url)}" aria-pressed="${isSaved}" aria-label="${esc(favoriteLabel)}" title="${isSaved ? 'Убрать из избранного' : 'В избранное'}">${HEART_SVG}</button>
-        <p class="release-sub"><span>${esc(kindLabel(kind))}</span><span class="dot" aria-hidden="true"></span>${dateMarkup}</p>
+        <p class="release-sub"><span>${esc(kindLabel(kind))}</span><span class="dot" aria-hidden="true"></span>${dateMarkup}${coverageMarkup}</p>
         <button type="button" class="track-toggle" data-toggle-release aria-expanded="${isOpen}" aria-controls="${panelId}">${esc(toggleLabel)}</button>
       </div>
       </div>
@@ -523,6 +529,21 @@
     return releases.find((release) => release.url === url) || null;
   }
 
+  function syncLikedButton() {
+    if (!playLiked) return;
+    playLiked.hidden = !releases.some((release) => releaseTracks(release).some((track) => isTrackFavorite(release, track) && isPlayable(track)));
+  }
+
+  function playLikedTracks() {
+    const pool = releases.flatMap((release) => playableIndexes(release).map((index) => ({ release, index })))
+      .filter((item) => isTrackFavorite(item.release, releaseTracks(item.release)[item.index]));
+    if (!pool.length) return;
+    playbackMode = 'liked';
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    playTrackFromRelease(pick.release, pick.index);
+    announce('Микс из любимых треков');
+  }
+
   function syncTrackState() {
     list.querySelectorAll('.release-card').forEach((card) => {
       card.classList.toggle('is-current-release', Boolean(player.release && card.dataset.releaseUrl === player.release.url));
@@ -568,7 +589,12 @@
       filtered = filtered.map((release, index) => ({ release, index }))
         .sort((a, b) => searchScore(a.release, term) - searchScore(b.release, term) || a.index - b.index)
         .map((item) => item.release);
+    } else if (sortMode === 'old') {
+      filtered = filtered.slice().reverse();
+    } else if (sortMode === 'az') {
+      filtered = filtered.slice().sort((a, b) => catalog.displayTitle(a.title).localeCompare(catalog.displayTitle(b.title), 'ru'));
     }
+    syncLikedButton();
     if (openReleaseUrl && !filtered.some((release) => release.url === openReleaseUrl)) {
       if (fullSheet && fullSheet.trigger && !fullSheet.trigger.isConnected) closeFullSheet({ restoreFocus: false });
       openReleaseUrl = null;
@@ -1158,9 +1184,12 @@
   function globalPool() {
     const pool = [];
     releases.forEach((release) => {
-      playableIndexes(release).forEach((index) => pool.push({ release, index }));
+      playableIndexes(release).forEach((index) => {
+        if (playbackMode === 'liked' && !isTrackFavorite(release, releaseTracks(release)[index])) return;
+        pool.push({ release, index });
+      });
     });
-    return pool;
+    return pool.length || playbackMode !== 'liked' ? pool : [];
   }
 
   function poolNeighbor(direction, wrap) {
@@ -1186,7 +1215,7 @@
       return;
     }
     if (playbackMode !== 'release' && releases.length) {
-      const next = poolNeighbor(1, repeatMode !== 'off');
+      const next = poolNeighbor(1, repeatMode !== 'off' || playbackMode === 'liked');
       if (next) {
         playTrackFromRelease(next.release, next.index);
         announce(`Далее: ${releaseTracks(next.release)[next.index]?.title || ''}`);
@@ -1759,6 +1788,7 @@
         button.title = saved ? 'Убрать трек из избранного' : 'В избранное';
       });
       if (player.release && currentTrack() === track) syncDock();
+      syncLikedButton();
       if (selectedFilter === 'liked' && !saved) render();
       announce(saved ? `Трек «${track.title}» в избранном` : `Трек «${track.title}» убран из избранного`);
       return;
@@ -1854,6 +1884,7 @@
       button.setAttribute('aria-pressed', String(saved));
       button.setAttribute('aria-label', saved ? 'Убрать трек из избранного' : 'Добавить трек в избранное');
     });
+    syncLikedButton();
     if (selectedFilter === 'liked') render();
     announce(isTrackFavorite(player.release, track) ? 'Трек добавлен в избранное' : 'Трек убран из избранного');
   }
@@ -1966,6 +1997,14 @@
   });
 
   refreshButton.addEventListener('click', () => { if (!refreshButton.disabled) loadCatalog(); });
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      sortMode = ['new', 'old', 'az'].includes(sortSelect.value) ? sortSelect.value : 'new';
+      showAll = false;
+      render();
+    });
+  }
+  if (playLiked) playLiked.addEventListener('click', playLikedTracks);
   filterButtons.forEach((button) => button.addEventListener('click', () => applyFilter(button.dataset.filter)));
   showMore.addEventListener('click', () => {
     showAll = !showAll;
@@ -2107,6 +2146,8 @@
   function init() {
     favorites = readFavorites();
     trackFavorites = readTrackFavorites();
+    const initialQuery = new URLSearchParams(window.location.search).get('q');
+    if (initialQuery) { searchInput.value = initialQuery; showAll = true; }
     audio.volume = 0.8;
     volumeRange.value = '0.8';
     updateProgress();
