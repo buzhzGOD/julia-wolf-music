@@ -46,6 +46,9 @@
   const totalTimeEl = document.getElementById('total-time');
   const volumeRange = document.getElementById('volume-range');
   const qualitySelect = document.getElementById('quality-select');
+  const soundButton = document.getElementById('sound-button');
+  const soundSheet = document.getElementById('sound-sheet');
+  const soundClose = document.getElementById('sound-close');
   const queueButton = document.getElementById('queue-button');
   const trackFavButton = document.getElementById('favorite-track-button');
   const shuffleButton = document.getElementById('shuffle-button');
@@ -79,6 +82,7 @@
   let favorites = [];
   let trackFavorites = [];
   let audioQuality = 'lossless';
+  let audioSound = 'studio';
   let playbackMode = 'release';
   let sortMode = 'new';
   let repeatMode = 'off';
@@ -106,6 +110,7 @@
   let currentFullSource = null;
   let fullSheet = null;
   let queueOpen = false;
+  let soundOpen = false;
   const yandexEngine = { iframe: null, ready: false, sourceId: '', trackId: '', status: 'IDLE', pendingPause: false, timer: 0, failureTimer: 0 };
   const scEngine = { frame: null, widget: null, sourceId: '', status: 'IDLE', position: 0, duration: 0, pendingPause: false, failureTimer: 0, apiPromise: null, failedIds: [] };
   const ytEngine = { videoId: '', urlIndex: 0, timer: 0, failedVideoId: '' };
@@ -735,6 +740,24 @@
     queueButton.setAttribute('aria-pressed', String(queueOpen));
   }
 
+  function syncSoundButton() {
+    if (!soundButton) return;
+    soundButton.setAttribute('aria-expanded', String(soundOpen));
+    soundButton.setAttribute('aria-pressed', String(soundOpen));
+    soundButton.classList.toggle('is-on', audioSound !== 'original');
+  }
+
+  function syncSoundControls() {
+    if (soundSheet) {
+      soundSheet.querySelectorAll('[data-sound]').forEach((button) => {
+        const active = button.dataset.sound === audioSound;
+        button.setAttribute('aria-pressed', String(active));
+        button.classList.toggle('is-active', active);
+      });
+    }
+    syncSoundButton();
+  }
+
   function syncDock() {
     const track = currentTrack();
     const release = player.release;
@@ -810,6 +833,7 @@
 
     renderFullButton();
     syncQueueButton();
+    syncSoundButton();
     updateProgress();
     updateMediaPlaybackState();
     syncTrackState();
@@ -841,6 +865,220 @@
     volumeRange.style.setProperty('--fill', `${Math.round(volume * 100)}%`);
   }
 
+  /* ---------- Sound enhancement (Web Audio) ---------- */
+
+  const SOUND_PRESETS = {
+    original: { low: 0, body: 0, presence: 0, air: 0, preamp: 1, threshold: 0, ratio: 1 },
+    studio: { low: 2.2, body: -0.6, presence: 1.4, air: 2, preamp: 0.97, threshold: -14, ratio: 2 },
+    warm: { low: 3.2, body: 0.8, presence: -0.8, air: -1.8, preamp: 0.96, threshold: -10, ratio: 1.8 },
+    bass: { low: 6, body: 1.6, presence: 0, air: 0.8, preamp: 0.93, threshold: -12, ratio: 2.5 },
+    vocal: { low: -1.5, body: -1.2, presence: 2.8, air: 1.2, preamp: 0.96, threshold: -16, ratio: 2.2 },
+  };
+  const SOUND_LABELS = { original: 'Оригинал', studio: 'Студия', warm: 'Тёплый', bass: 'Бас', vocal: 'Вокал' };
+  const dsp = { ctx: null, source: null, preamp: null, low: null, body: null, presence: null, air: null, comp: null };
+  const dspCors = new Map();
+
+  function applyDspParams() {
+    if (!dsp.ctx || !dsp.source) return;
+    const preset = SOUND_PRESETS[audioSound] || SOUND_PRESETS.studio;
+    const now = dsp.ctx.currentTime;
+    const set = (param, value) => {
+      try { param.setTargetAtTime(value, now, 0.02); } catch { param.value = value; }
+    };
+    set(dsp.preamp.gain, preset.preamp);
+    set(dsp.low.gain, preset.low);
+    set(dsp.body.gain, preset.body);
+    set(dsp.presence.gain, preset.presence);
+    set(dsp.air.gain, preset.air);
+    set(dsp.comp.threshold, preset.threshold);
+    set(dsp.comp.ratio, preset.ratio);
+  }
+
+  function ensureDspGraph() {
+    if (dsp.source) {
+      if (dsp.ctx && dsp.ctx.state === 'suspended') { try { dsp.ctx.resume(); } catch { /* Ignore resume errors. */ } }
+      applyDspParams();
+      return true;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    try {
+      const ctx = new Ctx();
+      const source = ctx.createMediaElementSource(audio);
+      const preamp = ctx.createGain();
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowshelf'; low.frequency.value = 115;
+      const body = ctx.createBiquadFilter();
+      body.type = 'peaking'; body.frequency.value = 320; body.Q.value = 0.9;
+      const presence = ctx.createBiquadFilter();
+      presence.type = 'peaking'; presence.frequency.value = 3200; presence.Q.value = 0.9;
+      const air = ctx.createBiquadFilter();
+      air.type = 'highshelf'; air.frequency.value = 10500;
+      const comp = ctx.createDynamicsCompressor();
+      comp.knee.value = 24; comp.attack.value = 0.004; comp.release.value = 0.25;
+      source.connect(preamp);
+      preamp.connect(low);
+      low.connect(body);
+      body.connect(presence);
+      presence.connect(air);
+      air.connect(comp);
+      comp.connect(ctx.destination);
+      dsp.ctx = ctx; dsp.source = source; dsp.preamp = preamp; dsp.low = low;
+      dsp.body = body; dsp.presence = presence; dsp.air = air; dsp.comp = comp;
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch { /* Ignore resume errors. */ } }
+      applyDspParams();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function dspCorsKey(url) {
+    const value = String(url || '');
+    if (value.includes('/latest_version')) return 'stream';
+    try { return `origin:${new URL(value, window.location.href).origin}`; } catch { return 'origin:local'; }
+  }
+
+  function dspCorsStatus(url) {
+    const value = dspCors.get(dspCorsKey(url));
+    return value === true || value === false ? value : null;
+  }
+
+  function probeDspCors(url) {
+    const key = dspCorsKey(url);
+    const known = dspCors.get(key);
+    if (known === true || known === false) return Promise.resolve(known);
+    if (known && typeof known.then === 'function') return known;
+    const request = new Promise((resolve) => {
+      let done = false;
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        dspCors.set(key, ok);
+        resolve(ok);
+      };
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = setTimeout(() => {
+        if (controller) { try { controller.abort(); } catch { /* Ignore abort errors. */ } }
+        finish(false);
+      }, 3500);
+      fetch(url, { mode: 'cors', headers: { Range: 'bytes=0-0' }, signal: controller ? controller.signal : undefined })
+        .then((response) => {
+          clearTimeout(timer);
+          const ok = Boolean(response && (response.ok || response.status === 206));
+          try { if (response.body && response.body.cancel) response.body.cancel().catch(() => {}); } catch { /* Ignore cancel errors. */ }
+          finish(ok);
+        })
+        .catch(() => { clearTimeout(timer); finish(false); });
+    });
+    dspCors.set(key, request);
+    return request;
+  }
+
+  function scheduleDspUpgrade(url) {
+    if (audioSound === 'original' || dsp.source) return;
+    const key = loadedKey;
+    probeDspCors(url).then((ok) => {
+      if (!ok || audioSound === 'original' || dsp.source) return;
+      const track = currentTrack();
+      if (!track || hasSoundcloud(track) || hasYandex(track)) return;
+      if (!key || loadedKey !== key || key !== trackKey() || !audio.src) return;
+      if (audio.error) return;
+      const wasPlaying = player.playing || (!audio.paused && !audio.ended);
+      const position = Number.isFinite(audio.currentTime) && audio.currentTime > 0 ? audio.currentTime : player.currentTime || 0;
+      if (!ensureDspGraph()) return;
+      audio.pause();
+      audio.crossOrigin = 'anonymous';
+      audio.src = url;
+      audio.load();
+      if (position > 0) {
+        player.currentTime = position;
+        pendingSeek = position;
+      }
+      if (wasPlaying) {
+        player.playing = true;
+        player.loading = true;
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+      }
+      syncDock();
+      updateProgress();
+    });
+  }
+
+  function armNativeSource(url) {
+    const wantDsp = audioSound !== 'original';
+    const status = dspCorsStatus(url);
+    const bind = dsp.source ? true : Boolean(wantDsp && status === true && ensureDspGraph());
+    if (bind) audio.crossOrigin = 'anonymous';
+    else audio.removeAttribute('crossorigin');
+    audio.src = url;
+    audio.load();
+    if (wantDsp && !dsp.source && status === null) scheduleDspUpgrade(url);
+  }
+
+  function applySoundChange(next) {
+    if (!SOUND_PRESETS[next]) return;
+    audioSound = next;
+    if (storage && typeof storage.saveSound === 'function') storage.saveSound(localStorage, audioSound);
+    syncSoundControls();
+    const label = SOUND_LABELS[audioSound] || audioSound;
+    const track = currentTrack();
+    const nativeActive = Boolean(track && player.release && loadedKey === trackKey() && !hasSoundcloud(track) && !hasYandex(track));
+    if (!nativeActive) {
+      announce(`Звук: ${label}`);
+      return;
+    }
+    if (dsp.source) {
+      if (dsp.ctx && dsp.ctx.state === 'suspended') { try { dsp.ctx.resume(); } catch { /* Ignore resume errors. */ } }
+      applyDspParams();
+      announce(`Звук: ${label}`);
+      return;
+    }
+    if (audioSound === 'original') {
+      announce(`Звук: ${label}`);
+      return;
+    }
+    const url = audio.src;
+    if (!url) {
+      announce(`Звук: ${label}`);
+      return;
+    }
+    const status = dspCorsStatus(url);
+    if (status === false) {
+      announce(`Звук: ${label} · недоступно для источника`);
+      return;
+    }
+    if (status === null) {
+      scheduleDspUpgrade(url);
+      announce(`Звук: ${label}`);
+      return;
+    }
+    const wasPlaying = player.playing || (!audio.paused && !audio.ended);
+    const position = Number.isFinite(audio.currentTime) && audio.currentTime > 0 ? audio.currentTime : player.currentTime || 0;
+    if (!ensureDspGraph()) {
+      announce(`Звук: ${label}`);
+      return;
+    }
+    audio.pause();
+    audio.crossOrigin = 'anonymous';
+    audio.src = url;
+    audio.load();
+    if (position > 0) {
+      player.currentTime = position;
+      pendingSeek = position;
+    }
+    if (wasPlaying) {
+      player.playing = true;
+      player.loading = true;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+    }
+    syncDock();
+    updateProgress();
+    announce(`Звук: ${label}`);
+  }
+
   function loadTrack() {
     audio.pause();
     resetYtEngine();
@@ -858,13 +1096,11 @@
       loadedKey = key;
       ytEngine.videoId = ytTrackId(track);
       ytEngine.urlIndex = 0;
-      audio.src = urls[0];
-      audio.load();
+      armNativeSource(urls[0]);
       armYtTimeout();
     } else if (track && hasPreview(track)) {
       loadedKey = key;
-      audio.src = track.previewUrl;
-      audio.load();
+      armNativeSource(track.previewUrl);
     } else {
       loadedKey = '';
       audio.removeAttribute('src');
@@ -1125,8 +1361,7 @@
     ytEngine.urlIndex = nextIndex;
     player.error = '';
     player.loading = true;
-    audio.src = urls[nextIndex];
-    audio.load();
+    armNativeSource(urls[nextIndex]);
     armYtTimeout();
     if (player.playing) {
       const playPromise = audio.play();
@@ -1461,6 +1696,7 @@
   function openQueue() {
     if (!player.release || queueOpen) return;
     if (fullSheet) closeFullSheet({ restoreFocus: false });
+    if (soundOpen) closeSound({ restoreFocus: false });
     if (!releaseTracks(player.release).length) return;
     renderQueueContent();
     queueOpen = true;
@@ -1477,6 +1713,26 @@
     queueSheet.hidden = true;
     syncDock();
     if (restoreFocus) queueButton.focus({ preventScroll: true });
+  }
+
+  function openSound() {
+    if (!player.release || soundOpen) return;
+    if (fullSheet) closeFullSheet({ restoreFocus: false });
+    if (queueOpen) closeQueue({ restoreFocus: false });
+    soundOpen = true;
+    soundSheet.hidden = false;
+    syncDock();
+  }
+
+  function closeSound({ restoreFocus = false } = {}) {
+    if (!soundOpen) {
+      syncSoundButton();
+      return;
+    }
+    soundOpen = false;
+    soundSheet.hidden = true;
+    syncDock();
+    if (restoreFocus && soundButton) soundButton.focus({ preventScroll: true });
   }
 
   function fullSourceFor(track, release) {
@@ -2080,6 +2336,21 @@
     else openQueue();
   });
   queueClose.addEventListener('click', () => closeQueue({ restoreFocus: true }));
+  if (soundButton) {
+    soundButton.addEventListener('click', () => {
+      if (soundOpen) closeSound({ restoreFocus: false });
+      else openSound();
+    });
+  }
+  if (soundClose) soundClose.addEventListener('click', () => closeSound({ restoreFocus: true }));
+  if (soundSheet) {
+    soundSheet.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const preset = target ? target.closest('[data-sound]') : null;
+      if (!preset || !preset.dataset.sound) return;
+      applySoundChange(preset.dataset.sound);
+    });
+  }
   fullButton.addEventListener('click', () => {
     if (fullSheet) {
       closeFullSheet({ restoreFocus: true });
@@ -2242,6 +2513,11 @@
       closeQueue({ restoreFocus: true });
       return;
     }
+    if (soundOpen) {
+      event.preventDefault();
+      closeSound({ restoreFocus: true });
+      return;
+    }
     if (fullSheet) {
       event.preventDefault();
       closeFullSheet({ restoreFocus: true });
@@ -2322,6 +2598,11 @@
     const savedQuality = storage && typeof storage.readQuality === 'function' ? storage.readQuality(localStorage) : '';
     audioQuality = catalog && typeof catalog.ytQualityKey === 'function' ? catalog.ytQualityKey(savedQuality || 'lossless') : 'lossless';
     if (qualitySelect) qualitySelect.value = audioQuality;
+    if (storage && typeof storage.readSound === 'function') {
+      const savedSound = storage.readSound(localStorage);
+      audioSound = SOUND_PRESETS[savedSound] ? savedSound : 'studio';
+    }
+    syncSoundControls();
     const initialQuery = new URLSearchParams(window.location.search).get('q');
     if (initialQuery) { searchInput.value = initialQuery; showAll = true; }
     audio.volume = 0.8;

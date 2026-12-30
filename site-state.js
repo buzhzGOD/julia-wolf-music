@@ -76,8 +76,23 @@
     try { storage.setItem(QUALITY_KEY, quality); } catch {}
   }
 
+  const SOUND_KEY = 'julia-wolf-sound';
+  const SOUNDS = ['original', 'studio', 'warm', 'bass', 'vocal'];
+  function readSound(storage) {
+    try {
+      const value = storage.getItem(SOUND_KEY);
+      return SOUNDS.includes(value) ? value : '';
+    } catch {
+      return '';
+    }
+  }
+  function saveSound(storage, sound) {
+    if (!SOUNDS.includes(sound)) return;
+    try { storage.setItem(SOUND_KEY, sound); } catch {}
+  }
+
   return {
     readFavorites, toggleFavorite, readTrackFavorites, toggleTrackFavorite, readPlayer, savePlayer,
-    readCatalog, saveCatalog, readQuality, saveQuality,
+    readCatalog, saveCatalog, readQuality, saveQuality, readSound, saveSound,
   };
 });

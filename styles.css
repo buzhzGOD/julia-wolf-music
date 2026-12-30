@@ -1405,3 +1405,30 @@ svg { display: block; }
   .filter-group::-webkit-scrollbar { display: none; }
   .filter-button { flex: 0 0 auto; padding: 6px 12px; }
 }
+
+/* Sound enhancement sheet */
+.sound-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; }
+.sound-preset {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--dock-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dock-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.sound-preset:hover { border-color: var(--lime); color: var(--lime); }
+.sound-preset[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.sound-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--dock-muted); }
+.dock-chip.is-on { border-color: rgba(216, 243, 106, 0.45); color: var(--lime); }
+.dock-chip.is-on[aria-expanded="true"] { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+@media (max-width: 680px) {
+  .sound-preset { min-height: 40px; }
+}
+@media (max-width: 400px) {
+  .quality-select { max-width: 118px; font-size: 11px; }
+}

@@ -240,6 +240,26 @@
       <ol id="queue-list" class="queue-list"></ol>
     </section>
 
+    <section id="sound-sheet" class="player-sheet sound-sheet" aria-labelledby="sound-title" hidden>
+      <div class="sheet-head">
+        <div class="sheet-heading">
+          <p class="sheet-kicker">Звук</p>
+          <h2 id="sound-title" class="sheet-title">Обработка звука</h2>
+        </div>
+        <button type="button" id="sound-close" class="icon-button sheet-close" aria-label="Закрыть настройки звука">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="sound-presets" role="group" aria-label="Пресеты звучания">
+        <button type="button" class="sound-preset" data-sound="original" aria-pressed="false">Оригинал</button>
+        <button type="button" class="sound-preset" data-sound="studio" aria-pressed="false">Студия</button>
+        <button type="button" class="sound-preset" data-sound="warm" aria-pressed="false">Тёплый</button>
+        <button type="button" class="sound-preset" data-sound="bass" aria-pressed="false">Бас</button>
+        <button type="button" class="sound-preset" data-sound="vocal" aria-pressed="false">Вокал</button>
+      </div>
+      <p class="sound-note">Эквалайзер и мягкий лимитер для потоковых треков и превью. «Студия» добавляет глубину басу, ясность голосу и воздух верхам без перегруза.</p>
+    </section>
+
     <section id="player-dock" class="player-dock" aria-label="Плеер Julia Wolf" data-state="idle" hidden>
       <div class="dock-inner">
         <div class="dock-art">
@@ -272,6 +292,7 @@
             <option value="high">Высокое · 128 кбит/с</option>
             <option value="low">Эконом · 48 кбит/с</option>
           </select>
+          <button type="button" id="sound-button" class="dock-chip" aria-label="Звук: эквалайзер и обработка" aria-expanded="false" aria-controls="sound-sheet" title="Звук: эквалайзер и обработка">Звук</button>
           <label class="volume-control" for="volume-range">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.2 7.2 0 0 1 0 10.4"/></svg>
             <input id="volume-range" class="dock-range volume-range" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Громкость">

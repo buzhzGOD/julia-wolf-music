@@ -77,7 +77,7 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /\.yandex-engine[^{]*\{/);
   assert.match(styles, /\.sc-engine[^{]*\{[\s\S]*?left:\s*-9999px/);
 
-  assert.match(worker, /julia-wolf-shell-v18/);
+  assert.match(worker, /julia-wolf-shell-v19/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
@@ -241,4 +241,39 @@ test('quality selector switches stream bitrate and persists the choice', () => {
   assert.match(state, /function readQuality\(storage\)/);
   assert.match(state, /function saveQuality\(storage, quality\)/);
   assert.match(styles, /\.quality-select\s*\{/);
+});
+
+test('sound enhancement: Web Audio presets, CORS-safe stream binding and persistence', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const state = fs.readFileSync(path.join(root, 'site-state.js'), 'utf8');
+  assert.match(html, /id="sound-button"/);
+  assert.match(html, /id="sound-sheet"/);
+  assert.match(html, /data-sound="original" aria-pressed="false">Оригинал</);
+  assert.match(html, /data-sound="studio" aria-pressed="false">Студия</);
+  assert.match(html, /data-sound="warm" aria-pressed="false">Тёплый</);
+  assert.match(html, /data-sound="bass" aria-pressed="false">Бас</);
+  assert.match(html, /data-sound="vocal" aria-pressed="false">Вокал</);
+  assert.match(app, /let audioSound = 'studio';/);
+  assert.match(app, /const SOUND_PRESETS = \{/);
+  assert.match(app, /function ensureDspGraph\(\)/);
+  assert.match(app, /ctx\.createMediaElementSource\(audio\)/);
+  assert.match(app, /comp\.knee\.value = 24/);
+  assert.match(app, /function probeDspCors\(url\)/);
+  assert.match(app, /function armNativeSource\(url\)/);
+  assert.match(app, /function scheduleDspUpgrade\(url\)/);
+  assert.match(app, /function applySoundChange\(next\)/);
+  assert.match(app, /armNativeSource\(urls\[0\]\)/);
+  assert.match(app, /armNativeSource\(track\.previewUrl\)/);
+  assert.match(app, /armNativeSource\(urls\[nextIndex\]\)/);
+  assert.match(app, /audio\.crossOrigin = 'anonymous'/);
+  assert.match(app, /storage\.saveSound\(localStorage, audioSound\)/);
+  assert.match(app, /storage\.readSound\(localStorage\)/);
+  assert.match(app, /soundOpen/);
+  assert.match(state, /julia-wolf-sound/);
+  assert.match(state, /function readSound\(storage\)/);
+  assert.match(state, /function saveSound\(storage, sound\)/);
+  assert.match(styles, /\.sound-preset\s*\{/);
+  assert.match(styles, /\.sound-preset\[aria-pressed="true"\]/);
 });
