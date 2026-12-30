@@ -43,6 +43,9 @@
   const totalTimeEl = document.getElementById('total-time');
   const volumeRange = document.getElementById('volume-range');
   const queueButton = document.getElementById('queue-button');
+  const trackFavButton = document.getElementById('favorite-track-button');
+  const shuffleButton = document.getElementById('shuffle-button');
+  const repeatButton = document.getElementById('repeat-button');
   const fullButton = document.getElementById('full-version-button');
   const fullLabel = document.getElementById('full-version-label');
   const liveRegion = document.getElementById('player-live');
@@ -70,6 +73,11 @@
   let releases = [];
   let renderedReleases = [];
   let favorites = [];
+  let trackFavorites = [];
+  let playbackMode = 'release';
+  let repeatMode = 'off';
+  let lastSavedAt = 0;
+  let lastVolume = 0.8;
   let selectedFilter = 'all';
   let showAll = false;
   let requestId = 0;
@@ -202,6 +210,54 @@
     const next = favorites.includes(url) ? favorites.filter((item) => item !== url) : [...favorites, url];
     try { localStorage.setItem('julia-wolf-favorites', JSON.stringify(next)); } catch {}
     return next;
+  }
+  function trackFavKey(release, track) {
+    return `${release && release.url ? release.url : ''}|${track && track.title ? track.title : ''}`;
+  }
+  function isTrackFavorite(release, track) {
+    return Boolean(release && track && trackFavorites.includes(trackFavKey(release, track)));
+  }
+  function readTrackFavorites() {
+    let stored = [];
+    try { if (typeof storage.readTrackFavorites === 'function') stored = storage.readTrackFavorites(localStorage); } catch {}
+    return (Array.isArray(stored) ? stored : []).filter((key) => typeof key === 'string' && key.includes('|'));
+  }
+  function toggleTrackFavorite(key) {
+    if (typeof storage.toggleTrackFavorite === 'function') {
+      try {
+        const next = storage.toggleTrackFavorite(localStorage, key);
+        if (Array.isArray(next)) return next;
+      } catch {}
+    }
+    const next = trackFavorites.includes(key) ? trackFavorites.filter((item) => item !== key) : [...trackFavorites, key];
+    try { localStorage.setItem('julia-wolf-track-favorites', JSON.stringify(next)); } catch {}
+    return next;
+  }
+  function persistPlayer(force = false) {
+    if (!player.release) return;
+    const now = Date.now();
+    if (!force && now - lastSavedAt < 1500) return;
+    lastSavedAt = now;
+    const state = {
+      url: player.release.url,
+      trackIndex: player.trackIndex,
+      position: Number(currentPlaybackSeconds().toFixed(1)) || 0,
+      volume: audio.volume,
+    };
+    try { if (typeof storage.savePlayer === 'function') storage.savePlayer(localStorage, state); } catch {}
+  }
+  function syncUrl() {
+    try {
+      const url = new URL(window.location.href);
+      if (player.release && player.trackIndex >= 0) {
+        url.searchParams.set('release', player.release.url);
+        url.searchParams.set('track', String(player.trackIndex));
+      } else {
+        url.searchParams.delete('release');
+        url.searchParams.delete('track');
+      }
+      history.replaceState(null, '', url.toString());
+    } catch { /* Ignore URL sync failures. */ }
   }
   function normalizeHostedCatalog(payload) {
     if (!catalog || !payload || !Array.isArray(payload.releases)) return [];
@@ -349,13 +405,14 @@
     }
     const rows = tracks.map((track, index) => {
       const available = isPlayable(track);
+      const liked = isTrackFavorite(release, track);
       const num = String(track.trackNumber || index + 1).padStart(2, '0');
-      return `<li><button type="button" class="track-row${available ? '' : ' is-unavailable'}" data-track-index="${index}" aria-current="false" ${available ? '' : 'disabled'}>
+      return `<li class="track-item"><button type="button" class="track-row${available ? '' : ' is-unavailable'}" data-track-index="${index}" aria-current="false" ${available ? '' : 'disabled'}>
         <span class="track-num">${num}</span>
         <span class="track-name">${esc(track.title)}</span>
         <span class="track-eq" aria-hidden="true"><i></i><i></i><i></i></span>
         ${available ? '' : '<span class="sr-only">Трек недоступен</span>'}
-      </button></li>`;
+      </button><button type="button" class="track-heart${liked ? ' is-saved' : ''}" data-track-favorite="${index}" aria-pressed="${liked}" aria-label="${liked ? 'Убрать трек из избранного' : 'Добавить трек в избранное'}" title="${liked ? 'Убрать трек из избранного' : 'В избранное'}">${HEART_SVG}</button></li>`;
     }).join('');
     return `<div class="track-panel-head">
         <p class="track-panel-title">Треки · ${tracks.length}</p>
@@ -446,6 +503,7 @@
   }
   function matchesFilter(release) {
     if (selectedFilter === 'favorite') return favorites.includes(release.url);
+    if (selectedFilter === 'liked') return releaseTracks(release).some((track) => isTrackFavorite(release, track));
     const kind = catalog.releaseKind(release.title);
     if (selectedFilter === 'album') return kind === 'album' || kind === 'ep';
     if (selectedFilter === 'single') return kind === 'single';
@@ -566,6 +624,9 @@
       pause: () => pausePreview(),
       previoustrack: () => stepTrack(-1),
       nexttrack: () => stepTrack(1),
+      seekbackward: (details) => seekTo(currentPlaybackSeconds() - (Number(details && details.seekOffset) || 10)),
+      seekforward: (details) => seekTo(currentPlaybackSeconds() + (Number(details && details.seekOffset) || 10)),
+      seekto: (details) => { if (details && Number.isFinite(details.seekTime)) seekTo(details.seekTime); },
       stop: () => pausePreview(),
     };
     for (const [action, handler] of Object.entries(handlers)) {
@@ -652,10 +713,32 @@
     dockTrack.textContent = track ? track.title : 'Трек не выбран';
     const releaseLine = catalog.displayTitle(release.title);
     dockRelease.textContent = player.error || (full ? `${releaseLine} · полная версия` : releaseLine);
+    document.title = track ? `${track.title} — Julia Wolf` : 'Julia Wolf — музыка и релизы';
+    if (trackFavButton) {
+      const liked = isTrackFavorite(release, track);
+      trackFavButton.disabled = !track;
+      trackFavButton.classList.toggle('is-active', liked);
+      trackFavButton.setAttribute('aria-pressed', String(liked));
+      trackFavButton.setAttribute('aria-label', liked ? 'Убрать трек из избранного' : 'Добавить трек в избранное');
+      trackFavButton.title = liked ? 'Убрать трек из избранного' : 'В избранное';
+    }
+    if (shuffleButton) {
+      shuffleButton.classList.toggle('is-active', playbackMode === 'shuffle');
+      shuffleButton.setAttribute('aria-pressed', String(playbackMode === 'shuffle'));
+      shuffleButton.setAttribute('aria-label', playbackMode === 'shuffle' ? 'Перемешивание включено' : 'Перемешать весь каталог');
+    }
+    if (repeatButton) {
+      repeatButton.dataset.mode = repeatMode;
+      repeatButton.classList.toggle('is-active', repeatMode !== 'off');
+      repeatButton.setAttribute('aria-label', repeatMode === 'one' ? 'Повтор одного трека' : repeatMode === 'all' ? 'Повтор всего каталога' : 'Повтор выключен');
+      repeatButton.title = repeatMode === 'one' ? 'Повтор трека' : repeatMode === 'all' ? 'Повтор всего' : 'Повтор';
+      repeatButton.textContent = repeatMode === 'one' ? 'Повтор 1' : 'Повтор';
+    }
 
     const playableCount = playableIndexes(release).length;
-    prevButton.disabled = playableCount < 2;
-    nextButton.disabled = playableCount < 2;
+    const canStep = playbackMode !== 'release' ? globalPool().length > 1 : playableCount > 1;
+    prevButton.disabled = !canStep;
+    nextButton.disabled = !canStep;
     playToggle.disabled = !playable;
     playToggle.setAttribute('aria-pressed', String(player.playing));
     playToggle.setAttribute('aria-label', !playable
@@ -1012,6 +1095,7 @@
     }
     player.playing = false;
     player.loading = false;
+    persistPlayer(true);
     syncDock();
   }
 
@@ -1027,6 +1111,7 @@
       : hasYandex(track) ? Boolean(yandexEngine.iframe && yandexEngine.sourceId === yandexTrackId(track)) : loadedKey === key);
     player.release = release;
     player.trackIndex = index;
+    syncUrl();
     if (!sameTrack || player.error || hasYandex(track)) {
       loadTrack();
       announce(`Трек: ${track.title}`);
@@ -1055,13 +1140,65 @@
   }
 
   function stepTrack(direction) {
-    if (!player.release || nonzeroPlayableCount() < 2) return;
+    if (!player.release) return;
+    if (playbackMode !== 'release' && releases.length) {
+      const next = poolNeighbor(direction, true);
+      if (next) {
+        playTrackFromRelease(next.release, next.index);
+        if (playbackMode === 'shuffle') announce(`Случайный трек: ${releaseTracks(next.release)[next.index]?.title || ''}`);
+      }
+      return;
+    }
+    if (nonzeroPlayableCount() < 2) return;
     const index = adjacentPlayable(direction, true);
     if (index < 0) return;
     playTrackFromRelease(player.release, index);
   }
 
+  function globalPool() {
+    const pool = [];
+    releases.forEach((release) => {
+      playableIndexes(release).forEach((index) => pool.push({ release, index }));
+    });
+    return pool;
+  }
+
+  function poolNeighbor(direction, wrap) {
+    const pool = globalPool();
+    if (!pool.length) return null;
+    const currentIndex = pool.findIndex((item) => player.release && item.release.url === player.release.url && item.index === player.trackIndex);
+    if (playbackMode === 'shuffle') {
+      if (pool.length === 1) return pool[0];
+      const others = pool.filter((item, index) => index !== currentIndex);
+      return others[Math.floor(Math.random() * others.length)];
+    }
+    if (currentIndex < 0) return pool[0];
+    let target = currentIndex + direction;
+    if (target >= pool.length) target = wrap ? 0 : -1;
+    if (target < 0) target = wrap ? pool.length - 1 : -1;
+    return target >= 0 ? pool[target] : null;
+  }
+
   function handleEnded() {
+    if (repeatMode === 'one' && player.release) {
+      seekTo(0);
+      playAudio();
+      return;
+    }
+    if (playbackMode !== 'release' && releases.length) {
+      const next = poolNeighbor(1, repeatMode !== 'off');
+      if (next) {
+        playTrackFromRelease(next.release, next.index);
+        announce(`Далее: ${releaseTracks(next.release)[next.index]?.title || ''}`);
+        return;
+      }
+      player.playing = false;
+      player.loading = false;
+      player.currentTime = 0;
+      syncDock();
+      announce('Очередь завершена');
+      return;
+    }
     const nextIndex = adjacentPlayable(1, false);
     if (nextIndex >= 0) {
       player.trackIndex = nextIndex;
@@ -1071,12 +1208,32 @@
       playAudio();
       return;
     }
+    if (repeatMode === 'all') {
+      const first = firstPlayable(player.release);
+      if (first >= 0 && first !== player.trackIndex) {
+        playTrackFromRelease(player.release, first);
+        return;
+      }
+      if (player.release) {
+        seekTo(0);
+        playAudio();
+        return;
+      }
+    }
     player.playing = false;
     player.loading = false;
     player.currentTime = 0;
     try { audio.currentTime = 0; } catch { /* Ignore ended media reset issues. */ }
     syncDock();
     announce('Очередь завершена');
+  }
+
+  function currentPlaybackSeconds() {
+    const track = currentTrack();
+    if (!track) return 0;
+    if (hasSoundcloud(track)) return scEngine.position || 0;
+    if (hasYandex(track)) return 0;
+    return Number.isFinite(audio.currentTime) ? audio.currentTime : (player.currentTime || 0);
   }
 
   function seekTo(seconds) {
@@ -1488,6 +1645,7 @@
       updateHero();
       reconcilePlayerWithCatalog();
       render();
+      applyInitialSelection();
       setStatus(statusLabel, 'idle');
     } catch {
       if (current !== requestId) return;
@@ -1512,7 +1670,7 @@
     button.title = saved ? 'Убрать из избранного' : 'В избранное';
   }
   function applyFilter(filter) {
-    if (!['all', 'album', 'single', 'favorite'].includes(filter)) return;
+    if (!['all', 'album', 'single', 'favorite', 'liked'].includes(filter)) return;
     if (selectedFilter === filter) return;
     selectedFilter = filter;
     showAll = false;
@@ -1581,6 +1739,31 @@
       return;
     }
 
+    const trackFav = target.closest('[data-track-favorite]');
+    if (trackFav) {
+      const card = trackFav.closest('.release-card');
+      const release = card ? releaseByUrl(card.dataset.releaseUrl) : null;
+      const track = release ? releaseTracks(release)[Number(trackFav.dataset.trackFavorite)] : null;
+      if (!release || !track) return;
+      const key = trackFavKey(release, track);
+      trackFavorites = toggleTrackFavorite(key);
+      const saved = trackFavorites.includes(key);
+      list.querySelectorAll('[data-track-favorite]').forEach((button) => {
+        const bcard = button.closest('.release-card');
+        const brelease = bcard ? releaseByUrl(bcard.dataset.releaseUrl) : null;
+        const btrack = brelease ? releaseTracks(brelease)[Number(button.dataset.trackFavorite)] : null;
+        if (!brelease || !btrack || trackFavKey(brelease, btrack) !== key) return;
+        button.classList.toggle('is-saved', saved);
+        button.setAttribute('aria-pressed', String(saved));
+        button.setAttribute('aria-label', saved ? 'Убрать трек из избранного' : 'Добавить трек в избранное');
+        button.title = saved ? 'Убрать трек из избранного' : 'В избранное';
+      });
+      if (player.release && currentTrack() === track) syncDock();
+      if (selectedFilter === 'liked' && !saved) render();
+      announce(saved ? `Трек «${track.title}» в избранном` : `Трек «${track.title}» убран из избранного`);
+      return;
+    }
+
     const trackRow = target.closest('[data-track-index]');
     if (trackRow) {
       const card = trackRow.closest('.release-card');
@@ -1630,11 +1813,9 @@
   });
 
   function playRandomTrack() {
-    const pool = [];
-    releases.forEach((release) => {
-      playableIndexes(release).forEach((index) => pool.push({ release, index }));
-    });
+    const pool = globalPool();
     if (!pool.length) return;
+    playbackMode = 'shuffle';
     let pick = pool[Math.floor(Math.random() * pool.length)];
     const current = player.release ? { release: player.release, index: player.trackIndex } : null;
     if (pool.length > 1 && current) {
@@ -1645,6 +1826,40 @@
     announce(`Случайный трек: ${releaseTracks(pick.release)[pick.index]?.title || ''}`);
   }
   if (heroRandom) heroRandom.addEventListener('click', playRandomTrack);
+
+  function cycleRepeat() {
+    repeatMode = repeatMode === 'off' ? 'all' : repeatMode === 'all' ? 'one' : 'off';
+    syncDock();
+    announce(repeatMode === 'one' ? 'Повтор одного трека' : repeatMode === 'all' ? 'Повтор всего каталога' : 'Повтор выключен');
+  }
+  function toggleShuffle() {
+    playbackMode = playbackMode === 'shuffle' ? 'release' : 'shuffle';
+    syncDock();
+    announce(playbackMode === 'shuffle' ? 'Перемешивание всего каталога включено' : 'Перемешивание выключено');
+  }
+  function toggleCurrentTrackFavorite() {
+    const track = currentTrack();
+    if (!track || !player.release) return;
+    trackFavorites = toggleTrackFavorite(trackFavKey(player.release, track));
+    syncDock();
+    syncTrackState();
+    const messages = Array.from(list.querySelectorAll('[data-track-favorite]'));
+    messages.forEach((button) => {
+      const card = button.closest('.release-card');
+      const release = card ? releaseByUrl(card.dataset.releaseUrl) : null;
+      const row = release ? releaseTracks(release)[Number(button.dataset.trackFavorite)] : null;
+      if (!release || !row) return;
+      const saved = isTrackFavorite(release, row);
+      button.classList.toggle('is-saved', saved);
+      button.setAttribute('aria-pressed', String(saved));
+      button.setAttribute('aria-label', saved ? 'Убрать трек из избранного' : 'Добавить трек в избранное');
+    });
+    if (selectedFilter === 'liked') render();
+    announce(isTrackFavorite(player.release, track) ? 'Трек добавлен в избранное' : 'Трек убран из избранного');
+  }
+  if (trackFavButton) trackFavButton.addEventListener('click', toggleCurrentTrackFavorite);
+  if (shuffleButton) shuffleButton.addEventListener('click', toggleShuffle);
+  if (repeatButton) repeatButton.addEventListener('click', cycleRepeat);
 
   playToggle.addEventListener('click', () => {
     const active = player.playing || (!audio.paused && !audio.ended);
@@ -1694,6 +1909,12 @@
   audio.addEventListener('loadedmetadata', () => {
     if (loadedKey !== trackKey()) return;
     player.duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
+    if (pendingSeek > 0) {
+      const limit = player.duration || 30;
+      const target = Math.min(pendingSeek, Math.max(0, limit - 1));
+      pendingSeek = 0;
+      try { audio.currentTime = target; player.currentTime = target; } catch { /* Ignore seek restore errors. */ }
+    }
     updateProgress();
   });
   audio.addEventListener('durationchange', () => {
@@ -1724,13 +1945,16 @@
     if (!audio.paused) return;
     player.playing = false;
     player.loading = false;
+    persistPlayer(true);
     syncDock();
   });
   audio.addEventListener('timeupdate', () => {
     if (loadedKey !== trackKey()) return;
     player.currentTime = audio.currentTime;
+    persistPlayer();
     updateProgress();
   });
+  window.addEventListener('pagehide', () => persistPlayer(true));
   audio.addEventListener('ended', handleEnded);
   audio.addEventListener('error', () => {
     if (!loadedKey || loadedKey !== trackKey()) return;
@@ -1779,6 +2003,31 @@
       if (player.playing) pausePreview(); else playAudio();
       return;
     }
+    if (!typing && player.release && isPlayable(currentTrack())) {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        const step = event.key === 'ArrowRight' ? 5 : -5;
+        seekTo((currentPlaybackSeconds() || 0) + step);
+        return;
+      }
+      if (event.key === 'm' || event.key === 'M' || event.key === 'ь' || event.key === 'Ь') {
+        event.preventDefault();
+        if (audio.volume > 0) { lastVolume = audio.volume; audio.volume = 0; }
+        else { audio.volume = lastVolume || 0.8; }
+        if (scEngine.widget) {
+          try { scEngine.widget.setVolume(Math.round(audio.volume * 100)); } catch { /* Ignore volume errors. */ }
+        }
+        volumeRange.value = String(audio.volume);
+        updateProgress();
+        announce(audio.volume > 0 ? 'Звук включён' : 'Звук выключен');
+        return;
+      }
+      if (event.key === 'f' || event.key === 'F' || event.key === 'а' || event.key === 'А') {
+        event.preventDefault();
+        toggleCurrentTrackFavorite();
+        return;
+      }
+    }
     if (event.key !== 'Escape') return;
     if (queueOpen) {
       event.preventDefault();
@@ -1802,8 +2051,62 @@
 
   /* ---------- Full-version sheet and queue ---------- */
 
+  let pendingSeek = 0;
+  let selectionApplied = false;
+
+  function selectTrackWithoutPlaying(release, index, position = 0) {
+    if (!release || !isPlayable(releaseTracks(release)[index])) return false;
+    player.release = release;
+    player.trackIndex = index;
+    player.playing = false;
+    player.started = false;
+    player.currentTime = Math.max(0, Number(position) || 0);
+    openReleaseUrl = release.url;
+    loadTrack();
+    const track = currentTrack();
+    if (track && hasPreview(track) && !hasFull(track) && player.currentTime > 0) pendingSeek = player.currentTime;
+    syncUrl();
+    return true;
+  }
+
+  function applyInitialSelection() {
+    if (selectionApplied || !releases.length) return;
+    selectionApplied = true;
+    const params = new URLSearchParams(window.location.search);
+    const linkUrl = params.get('release') || '';
+    const linkTrack = Number(params.get('track'));
+    let release = linkUrl ? releaseByUrl(linkUrl) : null;
+    let index = Number.isInteger(linkTrack) && linkTrack >= 0 ? linkTrack : -1;
+    let position = 0;
+    let restoredVolume = null;
+    if (!release && typeof storage.readPlayer === 'function') {
+      let saved = null;
+      try { saved = storage.readPlayer(localStorage); } catch {}
+      if (saved) {
+        release = releaseByUrl(saved.url);
+        index = Number.isInteger(saved.trackIndex) ? saved.trackIndex : -1;
+        position = Number(saved.position) || 0;
+        if (Number.isFinite(saved.volume)) restoredVolume = Math.min(1, Math.max(0, saved.volume));
+      }
+    }
+    if (restoredVolume !== null) {
+      audio.volume = restoredVolume;
+      volumeRange.value = String(restoredVolume);
+      if (scEngine.widget) { try { scEngine.widget.setVolume(Math.round(restoredVolume * 100)); } catch { /* Ignore volume errors. */ } }
+    }
+    if (!release) { syncDock(); return; }
+    let targetIndex = index;
+    if (!isPlayable(releaseTracks(release)[targetIndex])) targetIndex = firstPlayable(release);
+    if (targetIndex < 0) { syncDock(); return; }
+    selectTrackWithoutPlaying(release, targetIndex, position);
+    render();
+    const card = list.querySelector(`[data-release-url="${CSS.escape ? CSS.escape(release.url) : release.url}"]`);
+    if (card) setTimeout(() => card.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'auto' : 'smooth' }), 60);
+  }
+
   function init() {
     favorites = readFavorites();
+    trackFavorites = readTrackFavorites();
     audio.volume = 0.8;
     volumeRange.value = '0.8';
     updateProgress();
@@ -1814,6 +2117,7 @@
       updateHero();
       reconcilePlayerWithCatalog();
       render();
+      applyInitialSelection();
       setStatus('Сохранённый каталог', 'idle');
     } else {
       showMore.hidden = true;

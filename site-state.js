@@ -4,7 +4,9 @@
   else root.JuliaWolfState = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const FAVORITES_KEY = 'julia-wolf-favorites';
+  const TRACK_FAVORITES_KEY = 'julia-wolf-track-favorites';
   const CATALOG_KEY = 'julia-wolf-catalog';
+  const PLAYER_KEY = 'julia-wolf-player';
 
   function readArray(storage, key) {
     try {
@@ -30,8 +32,36 @@
     return next;
   }
 
+  function readTrackFavorites(storage) {
+    return readArray(storage, TRACK_FAVORITES_KEY).filter((value) => typeof value === 'string');
+  }
+
+  function toggleTrackFavorite(storage, key) {
+    const list = readTrackFavorites(storage);
+    const next = list.includes(key) ? list.filter((value) => value !== key) : [...list, key];
+    writeArray(storage, TRACK_FAVORITES_KEY, next);
+    return next;
+  }
+
+  function readPlayer(storage) {
+    try {
+      const value = JSON.parse(storage.getItem(PLAYER_KEY) || 'null');
+      return value && typeof value === 'object' ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function savePlayer(storage, state) {
+    if (!state || typeof state !== 'object') return;
+    try { storage.setItem(PLAYER_KEY, JSON.stringify(state)); } catch {}
+  }
+
   function readCatalog(storage) { return readArray(storage, CATALOG_KEY); }
   function saveCatalog(storage, catalog) { writeArray(storage, CATALOG_KEY, catalog); }
 
-  return { readFavorites, toggleFavorite, readCatalog, saveCatalog };
+  return {
+    readFavorites, toggleFavorite, readTrackFavorites, toggleTrackFavorite, readPlayer, savePlayer,
+    readCatalog, saveCatalog,
+  };
 });

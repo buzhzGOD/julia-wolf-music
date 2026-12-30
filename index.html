@@ -145,6 +145,7 @@
             <button type="button" class="filter-button" data-filter="album" aria-pressed="false">Альбомы</button>
             <button type="button" class="filter-button" data-filter="single" aria-pressed="false">Синглы</button>
             <button type="button" class="filter-button" data-filter="favorite" aria-pressed="false">Избранное</button>
+            <button type="button" class="filter-button" data-filter="liked" aria-pressed="false">Любимые треки</button>
           </div>
         </div>
 
@@ -245,6 +246,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.2 7.2 0 0 1 0 10.4"/></svg>
             <input id="volume-range" class="dock-range volume-range" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Громкость">
           </label>
+          <button type="button" id="shuffle-button" class="dock-chip dock-toggle" aria-label="Перемешать весь каталог" aria-pressed="false" title="Перемешать весь каталог">Перемешать</button>
+          <button type="button" id="repeat-button" class="dock-chip dock-toggle" aria-label="Повтор выключен" title="Повтор" data-mode="off">Повтор</button>
+          <button type="button" id="favorite-track-button" class="dock-chip dock-fav" aria-label="Добавить трек в избранное" aria-pressed="false" title="В избранное" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3 4.5 13a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.7 0l.8.8.8-.8a4.7 4.7 0 0 1 6.7 0 4.7 4.7 0 0 1 0 6.7Z"/></svg>
+          </button>
           <button type="button" id="queue-button" class="dock-chip" aria-label="Очередь треков" aria-expanded="false" aria-controls="queue-sheet">Очередь</button>
           <button type="button" id="full-version-button" class="dock-chip dock-full" aria-label="Открыть полную версию" aria-expanded="false" aria-controls="full-version-sheet" hidden><span id="full-version-label">Яндекс Музыка</span> <span aria-hidden="true">↗</span></button>
         </div>

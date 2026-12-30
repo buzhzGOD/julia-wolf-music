@@ -1237,3 +1237,33 @@ svg { display: block; }
   #queue-button { min-height: 38px; }
 }
 
+
+/* P0: track favorites, shuffle/repeat chips */
+.track-item { display: flex; align-items: center; gap: 2px; }
+.track-item .track-row { flex: 1; min-width: 0; }
+.track-heart {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.track-heart svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.track-heart:hover { color: var(--ink); background: var(--cherry-soft); }
+.track-heart.is-saved { color: var(--cherry); }
+.track-heart.is-saved svg { fill: currentColor; }
+.dock-chip.dock-toggle.is-active,
+.dock-chip.dock-fav.is-active { background: var(--lime); border-color: var(--lime); color: #151219; }
+.dock-chip.dock-fav { display: inline-flex; align-items: center; justify-content: center; padding: 0 9px; }
+.dock-chip.dock-fav:disabled { opacity: 0.45; }
+.filter-group { flex-wrap: wrap; }
+@media (max-width: 680px) {
+  .dock-chip.dock-toggle { display: none; }
+}
