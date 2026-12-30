@@ -77,7 +77,7 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /\.yandex-engine[^{]*\{/);
   assert.match(styles, /\.sc-engine[^{]*\{[\s\S]*?left:\s*-9999px/);
 
-  assert.match(worker, /julia-wolf-shell-v14/);
+  assert.match(worker, /julia-wolf-shell-v15/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
@@ -123,6 +123,20 @@ test('SoundCloud full tracks play first through the hidden widget engine', () =>
   assert.match(app, /if \(hasSoundcloud\(track\)\) return null;/);
   assert.match(htmlMeta(), /preconnect" href="https:\/\/w\.soundcloud\.com"/);
   function htmlMeta() { return fs.readFileSync(path.join(root, 'index.html'), 'utf8'); }
+});
+
+test('remaining catalog tracks play full length through the proxied audio engine', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /const ytEngine = \{/);
+  assert.match(app, /function hasYt\(track\)/);
+  assert.match(app, /function ytUrls\(track\)/);
+  assert.match(app, /catalog\.ytTrackIdForTitle\(track\.title\)/);
+  assert.match(app, /catalog\.ytAudioUrls\(id\)/);
+  assert.match(app, /function armYtTimeout\(\)/);
+  assert.match(app, /function tryNextYtUrl\(\)/);
+  assert.match(app, /function ytFail\(\)/);
+  assert.match(app, /if \(hasYt\(track\)\) return null;/);
+  assert.match(app, /function hasFull\(track\) \{\s*return hasSoundcloud\(track\) \|\| hasYt\(track\) \|\| hasYandex\(track\);/);
 });
 
 test('minimal quick-access controls: cover play, random track and compact grid', () => {

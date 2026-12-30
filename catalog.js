@@ -82,6 +82,40 @@
     'chlorine': 'A9xLYpXkqII',
     'captions': '7EYDPW3nVnc',
   };
+  // Full-length audio map for the proxy audio engine. Exact-case keys win
+  // first so older uppercase versions (2MUCHPRESSURE) keep their own uploads.
+  const YOUTUBE_AUDIO_TRACKS = {
+    ...YOUTUBE_VIDEOS,
+    'KILL YOU OFF': 'WzG_t5LpIRs',
+    'PEARL': 'W6OOzLVJb7Y',
+    'FINGERNAILS': '9s9_0YAzns0',
+    'LOSER': '9K6EiW7c0jw',
+    "JENNIFER'S BODY": 'Qs_dUCdsMTM',
+    'IN MY ROOM': 'fPMsAIld9Ss',
+    'in my room': 'AhaISeg6zpE',
+    'in my room vip': 'OtPFN1sm_fg',
+    'my way': 'A-XEsSrLYLA',
+    'dog house': 'NESMSBcqfVI',
+    'wings': 'NVQaVSXT-g8',
+    'iris': 'JrrOTZlqK7A',
+    'now': 'DBNSiYfwbxM',
+    'get off my': '0R6rDWvrugQ',
+    'dracula': 'NdfovFRbqwE',
+    'gothic babe tendencies (feat. blackbear)': 'ilCI8A0Bm8U',
+    'sad too young': 'ghN1AzcY7hY',
+    'sorority girls': 'F62paVc5vOI',
+    'rookie of the year': 'Lt87CQtKNeI',
+    'burning house (i wanna kiss you)': 'DcWySg1thWg',
+    'in my way (chi sei)': 'AsAkX2TTgzg',
+    'hot killer': '88LoaCm-gTc',
+    'virginity': 'v08aILaLLdI',
+    'with me': '1XvCCLFC1Tg',
+    'with me (crankdat remix)': 'cfVh5aZ8_-o',
+    'gigi hadid (cami interlude) (feat. cami capello)': 'tHetCrGCwkM',
+    'goodnight (cami interlude) (feat. cami capello)': 'CUKQmPAYr44',
+    'girls in purgatory': 'Fg-v2XpFN4k',
+    'r.i.p. to the club': 'Xn5mi4nMU0M',
+  };
   // Yandex Music is the primary full-playback source in Russia. Only map
   // albums and tracks whose Yandex version is verified to be the same release.
   const YANDEX_ALBUMS = {
@@ -192,6 +226,24 @@
   function youtubeVideoIdForTitle(title) {
     const id = YOUTUBE_VIDEOS[normTitle(title)];
     return isYouTubeId(id) ? id : '';
+  }
+  function youtubeTrackIdForTitle(title) {
+    const exact = YOUTUBE_AUDIO_TRACKS[collapse(title)];
+    if (isYouTubeId(exact)) return exact;
+    const id = YOUTUBE_AUDIO_TRACKS[normTitle(title)];
+    return isYouTubeId(id) ? id : '';
+  }
+  const YOUTUBE_AUDIO_HOSTS = [
+    'yt.chocolatemoo53.com',
+    'yewtu.be',
+    'inv.nadeko.net',
+    'invidious.nerdvpn.de',
+    'invidious.tiekoetter.com',
+    'invidious.f5.si',
+  ];
+  function youtubeAudioUrls(videoId) {
+    if (!isYouTubeId(videoId)) return [];
+    return YOUTUBE_AUDIO_HOSTS.map((host) => `https://${host}/latest_version?id=${encodeURIComponent(videoId)}&itag=140&local=true`);
   }
   function spotifyAlbumIdForTitle(title) {
     return SPOTIFY_ALBUMS[normTitle(title)] || '';
@@ -347,6 +399,7 @@
     normalizeReleases, displayTitle, releaseKind, formatReleaseCount,
     spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle,
     youtubeEmbedUrl, youtubeVideoIdForTitle,
+    youtubeTrackIdForTitle, youtubeAudioUrls, ytTrackIdForTitle: youtubeTrackIdForTitle, ytAudioUrls: youtubeAudioUrls,
     yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle,
     soundcloudTrackIdForTitle, soundcloudWidgetUrl,
     fullPlaybackSource,

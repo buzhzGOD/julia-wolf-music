@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, soundcloudTrackIdForTitle, soundcloudWidgetUrl, fullPlaybackSource, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, soundcloudTrackIdForTitle, soundcloudWidgetUrl, youtubeTrackIdForTitle, youtubeAudioUrls, fullPlaybackSource, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -266,4 +266,23 @@ test('maps free full-length SoundCloud uploads and builds widget URLs from numer
   assert.equal(url, 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F824007904&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false&visual=false&show_artwork=false');
   assert.equal(soundcloudWidgetUrl('javascript:alert(1)'), '');
   assert.equal(soundcloudWidgetUrl(''), '');
+});
+
+test('maps full-length audio for every catalog title and builds proxy stream URLs', () => {
+  assert.equal(youtubeTrackIdForTitle('lamb (feat. Kellin Quinn)'), 'S6XpZqs6WY4');
+  assert.equal(youtubeTrackIdForTitle('Deep End'), 'yGrOgu7NDJg');
+  assert.equal(youtubeTrackIdForTitle('DOG HOUSE'), 'NESMSBcqfVI');
+  assert.equal(youtubeTrackIdForTitle('My Way'), 'A-XEsSrLYLA');
+  assert.equal(youtubeTrackIdForTitle('KILL YOU OFF'), 'WzG_t5LpIRs');
+  assert.equal(youtubeTrackIdForTitle('Kill You Off'), 'BgiFra3G5Xc');
+  assert.equal(youtubeTrackIdForTitle('IN MY ROOM'), 'fPMsAIld9Ss');
+  assert.equal(youtubeTrackIdForTitle('In My Room'), 'AhaISeg6zpE');
+  assert.equal(youtubeTrackIdForTitle('Wings'), 'NVQaVSXT-g8');
+  assert.equal(youtubeTrackIdForTitle('Bottle of Advil'), 'ucvnq1uSqmg');
+  assert.equal(youtubeTrackIdForTitle('Not an official song'), '');
+
+  const urls = youtubeAudioUrls('S6XpZqs6WY4');
+  assert.ok(urls.length >= 1);
+  assert.equal(urls[0], 'https://yt.chocolatemoo53.com/latest_version?id=S6XpZqs6WY4&itag=140&local=true');
+  assert.deepEqual(youtubeAudioUrls('bad'), []);
 });

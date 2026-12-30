@@ -63,4 +63,10 @@ The release list reflects Apple's catalog and may differ by country or omit rele
 - **Sorting and about**: `Сначала новые / Сначала старые / По алфавиту`, compact artist block, `?q=` search prefill and a 404 page with search.
 - **Coverage badge**: every release card shows whether its tracks have full versions (`Полные версии`, `Полные: N/M`) or only 30-second previews.
 - **SoundCloud scanner**: `node scripts/scan-soundcloud.cjs` reports full-track coverage (`24/70`, 34%) and new ALLOW candidates; the catalog workflow runs it on every refresh.
-- **PWA and performance**: artwork `srcset` (300/600/900 px), SW cache-first for fonts/images and stale-while-revalidate for `releases.json` (`julia-wolf-shell-v14`).
+- **PWA and performance**: artwork `srcset` (300/600/900 px), SW cache-first for fonts/images and stale-while-revalidate for `releases.json` (`julia-wolf-shell-v15`).
+
+## Full-length playback for the whole catalog
+
+- **Priority**: SoundCloud hidden widget (official public uploads) → proxied audio stream (`YOUTUBE_TRACKS` video id + Invidious `latest_version` hosts rotation) → Yandex Music iframe → Apple 30-second preview fallback.
+- **Coverage**: `YOUTUBE_AUDIO_TRACKS` maps all 70 unique titles (100/100 catalog entries); `youtubeAudioUrls` returns host-fallback URLs tried automatically on load errors; `youtubeTrackIdForTitle` prefers exact-case titles over lowercase ones (old `2MUCHPRESSURE` vs new `PRESSURE` versions).
+- **Fallbacks**: if a stream fails on every host, the player drops to Yandex/preview when available, otherwise shows the retry label in the dock.

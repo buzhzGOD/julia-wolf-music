@@ -104,7 +104,8 @@
   let fullSheet = null;
   let queueOpen = false;
   const yandexEngine = { iframe: null, ready: false, sourceId: '', trackId: '', status: 'IDLE', pendingPause: false, timer: 0, failureTimer: 0 };
-  const scEngine = { frame: null, widget: null, sourceId: '', status: 'IDLE', position: 0, duration: 0, pendingPause: false, failureTimer: 0, apiPromise: null };
+  const scEngine = { frame: null, widget: null, sourceId: '', status: 'IDLE', position: 0, duration: 0, pendingPause: false, failureTimer: 0, apiPromise: null, failedIds: [] };
+  const ytEngine = { videoId: '', urlIndex: 0, timer: 0, failedVideoId: '' };
 
   function esc(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -152,16 +153,28 @@
     return track && catalog && typeof catalog.yandexTrackIdForTitle === 'function' ? catalog.yandexTrackIdForTitle(track.title) : '';
   }
   function hasYandex(track) {
-    return Boolean(yandexTrackId(track)) && !hasSoundcloud(track);
+    return Boolean(yandexTrackId(track)) && !hasSoundcloud(track) && !hasYt(track);
   }
   function scTrackId(track) {
     return track && catalog && typeof catalog.soundcloudTrackIdForTitle === 'function' ? catalog.soundcloudTrackIdForTitle(track.title) : '';
   }
   function hasSoundcloud(track) {
-    return Boolean(scTrackId(track));
+    const id = scTrackId(track);
+    return Boolean(id) && !scEngine.failedIds.includes(id);
+  }
+  function ytTrackId(track) {
+    return track && catalog && typeof catalog.ytTrackIdForTitle === 'function' ? catalog.ytTrackIdForTitle(track.title) : '';
+  }
+  function hasYt(track) {
+    const id = ytTrackId(track);
+    return Boolean(id) && ytEngine.failedVideoId !== id;
+  }
+  function ytUrls(track) {
+    const id = ytTrackId(track);
+    return id && catalog && typeof catalog.ytAudioUrls === 'function' ? catalog.ytAudioUrls(id) : [];
   }
   function hasFull(track) {
-    return hasSoundcloud(track) || hasYandex(track);
+    return hasSoundcloud(track) || hasYt(track) || hasYandex(track);
   }
   function playableIndexes(release) {
     const indexes = [];
@@ -819,6 +832,7 @@
 
   function loadTrack() {
     audio.pause();
+    resetYtEngine();
     const track = currentTrack();
     const key = trackKey();
     loadedKey = '';
@@ -828,7 +842,15 @@
     player.started = false;
     player.loading = false;
     player.error = '';
-    if (track && hasPreview(track)) {
+    const urls = track && !hasSoundcloud(track) && hasYt(track) ? ytUrls(track) : [];
+    if (urls.length) {
+      loadedKey = key;
+      ytEngine.videoId = ytTrackId(track);
+      ytEngine.urlIndex = 0;
+      audio.src = urls[0];
+      audio.load();
+      armYtTimeout();
+    } else if (track && hasPreview(track)) {
       loadedKey = key;
       audio.src = track.previewUrl;
       audio.load();
@@ -886,6 +908,20 @@
     clearTimeout(scEngine.failureTimer);
     const active = currentTrack();
     if (!active || !hasSoundcloud(active) || scEngine.sourceId !== scTrackId(active)) return;
+    const failedId = scTrackId(active);
+    if (hasYt(active) && !scEngine.failedIds.includes(failedId)) {
+      scEngine.failedIds.push(failedId);
+      stopScEngine();
+      player.error = '';
+      loadTrack();
+      player.loading = true;
+      player.playing = true;
+      syncDock();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+      announce('Играет полная версия');
+      return;
+    }
     player.playing = false;
     player.loading = false;
     player.error = message || 'Полная версия не запустилась. Проверьте связь с SoundCloud.';
@@ -1040,6 +1076,76 @@
     }).catch(() => scFail());
   }
 
+  /* ---------- Full-track audio stream in the native audio element ---------- */
+
+  function clearYtTimeout() {
+    clearTimeout(ytEngine.timer);
+    ytEngine.timer = 0;
+  }
+
+  function resetYtEngine() {
+    clearYtTimeout();
+    ytEngine.videoId = '';
+    ytEngine.urlIndex = 0;
+  }
+
+  function ytTrackActive(track) {
+    return Boolean(player.release && track && loadedKey === trackKey() && !hasSoundcloud(track) && hasYt(track));
+  }
+
+  function armYtTimeout() {
+    clearYtTimeout();
+    if (!player.playing && !player.loading) return;
+    const key = trackKey();
+    ytEngine.timer = setTimeout(() => {
+      const active = currentTrack();
+      if (!active || loadedKey !== key || !ytTrackActive(active)) return;
+      if (!audio.paused && audio.readyState >= 2) return;
+      ytFail();
+    }, 12000);
+  }
+
+  function tryNextYtUrl() {
+    const track = currentTrack();
+    if (!track || !ytTrackActive(track)) return false;
+    const urls = ytUrls(track);
+    const nextIndex = ytEngine.urlIndex + 1;
+    if (nextIndex >= urls.length) return false;
+    ytEngine.urlIndex = nextIndex;
+    player.error = '';
+    player.loading = true;
+    audio.src = urls[nextIndex];
+    audio.load();
+    armYtTimeout();
+    if (player.playing) {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+    }
+    syncDock();
+    return true;
+  }
+
+  function ytFail() {
+    clearYtTimeout();
+    const active = currentTrack();
+    if (!active || !ytTrackActive(active)) return;
+    if (tryNextYtUrl()) return;
+    const id = ytTrackId(active);
+    if (id) ytEngine.failedVideoId = id;
+    player.playing = false;
+    player.loading = false;
+    player.error = '';
+    loadTrack();
+    if (isPlayable(currentTrack())) {
+      playAudio();
+      announce('Играет другая версия трека');
+      return;
+    }
+    player.error = 'Полная версия не загрузилась. Попробуйте ещё раз.';
+    syncDock();
+    announce(player.error);
+  }
+
   function playAudio() {
     const track = currentTrack();
     if (!isPlayable(track)) return;
@@ -1092,19 +1198,19 @@
     }
     player.loading = true;
     syncDock();
-    const expected = track.previewUrl;
+    const expected = audio.src;
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch((error) => {
         const active = currentTrack();
-        if (!active || active.previewUrl !== expected) return;
+        if (!active || audio.src !== expected) return;
         if (error && error.name === 'AbortError') return;
         player.playing = false;
         player.loading = false;
         if (!audio.currentTime) player.started = false;
         player.error = error && error.name === 'NotAllowedError'
           ? 'Нажмите ▶ ещё раз, чтобы включить звук'
-          : 'Не удалось включить превью';
+          : (hasFull(track) ? 'Не удалось включить трек' : 'Не удалось включить превью');
         syncDock();
         announce(player.error);
       });
@@ -1113,6 +1219,7 @@
 
   function pausePreview() {
     if (!audio.paused) audio.pause();
+    clearYtTimeout();
     if (yandexEngine.iframe) pauseYandexEngine();
     if (scEngine.frame && scEngine.widget) {
       scEngine.pendingPause = true;
@@ -1279,7 +1386,7 @@
       updateProgress();
       return;
     }
-    if (!hasPreview(track) || hasYandex(track)) return;
+    if (hasYandex(track)) return;
     const loaded = loadedKey === trackKey();
     if (!loaded) return;
     const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
@@ -1332,6 +1439,7 @@
 
   function fullSourceFor(track, release) {
     if (hasSoundcloud(track)) return null;
+    if (hasYt(track)) return null;
     const yandexId = yandexTrackId(track);
     if (yandexId && typeof catalog.yandexEngineEmbedUrl === 'function') {
       const embedUrl = catalog.yandexEngineEmbedUrl(yandexId, window.location.origin);
@@ -1628,6 +1736,7 @@
     if (!audio.paused) audio.pause();
     resetYandexEngine();
     resetScEngine();
+    resetYtEngine();
     loadedKey = '';
     try { audio.removeAttribute('src'); audio.load(); } catch { /* Ignore audio reset errors. */ }
     player.playing = false;
@@ -1962,6 +2071,7 @@
     syncDock();
   });
   audio.addEventListener('playing', () => {
+    clearYtTimeout();
     player.playing = true;
     player.loading = false;
     player.error = '';
@@ -1989,9 +2099,14 @@
   audio.addEventListener('ended', handleEnded);
   audio.addEventListener('error', () => {
     if (!loadedKey || loadedKey !== trackKey()) return;
+    const track = currentTrack();
+    if (track && !hasSoundcloud(track) && hasYt(track)) { ytFail(); return; }
+    clearYtTimeout();
     player.playing = false;
     player.loading = false;
-    player.error = 'Превью не загрузилось. Попробуйте ещё раз или откройте полную версию.';
+    player.error = hasFull(track)
+      ? 'Полная версия не загрузилась. Попробуйте ещё раз.'
+      : 'Превью не загрузилось. Попробуйте ещё раз или откройте полную версию.';
     syncDock();
     announce(player.error);
   });
@@ -2103,7 +2218,7 @@
     openReleaseUrl = release.url;
     loadTrack();
     const track = currentTrack();
-    if (track && hasPreview(track) && !hasFull(track) && player.currentTime > 0) pendingSeek = player.currentTime;
+    if (track && hasPreview(track) && !hasSoundcloud(track) && !hasYandex(track) && player.currentTime > 0) pendingSeek = player.currentTime;
     syncUrl();
     return true;
   }
