@@ -77,7 +77,7 @@ test('redesign ships one own dock player and a shared full-version sheet', () =>
   assert.match(styles, /\.yandex-engine[^{]*\{/);
   assert.match(styles, /\.sc-engine[^{]*\{[\s\S]*?left:\s*-9999px/);
 
-  assert.match(worker, /julia-wolf-shell-v16/);
+  assert.match(worker, /julia-wolf-shell-v17/);
   assert.match(worker, /'\.\/app\.js'/);
   assert.match(worker, /'\.\/styles\.css'/);
 });
@@ -131,7 +131,7 @@ test('remaining catalog tracks play full length through the proxied audio engine
   assert.match(app, /function hasYt\(track\)/);
   assert.match(app, /function ytUrls\(track\)/);
   assert.match(app, /catalog\.ytTrackIdForTitle\(track\.title\)/);
-  assert.match(app, /catalog\.ytAudioUrls\(id\)/);
+  assert.match(app, /catalog\.ytAudioUrls\(id, itag\)/);
   assert.match(app, /function armYtTimeout\(\)/);
   assert.match(app, /function tryNextYtUrl\(\)/);
   assert.match(app, /function ytFail\(\)/);
@@ -218,4 +218,27 @@ test('polish: play-all action, panel-free state restore and compact mobile catal
   assert.match(styles, /\.filter-group\s*\{[^}]*flex-wrap:\s*nowrap/s);
   assert.match(styles, /\.filter-group::-webkit-scrollbar\s*\{\s*display:\s*none;/);
   assert.match(html, /каждый трек играет целиком прямо на сайте/);
+});
+
+test('quality selector switches stream bitrate and persists the choice', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const state = fs.readFileSync(path.join(root, 'site-state.js'), 'utf8');
+  assert.match(html, /id="quality-select"/);
+  assert.match(html, /<option value="high" selected>Высокое · 160 кбит\/с<\/option>/);
+  assert.match(html, /<option value="standard">Стандарт · 128 кбит\/с<\/option>/);
+  assert.match(html, /<option value="low">Эконом · 48 кбит\/с<\/option>/);
+  assert.match(app, /const qualitySelect = document\.getElementById\('quality-select'\);/);
+  assert.match(app, /let audioQuality = 'high';/);
+  assert.match(app, /function applyQualityChange\(\)/);
+  assert.match(app, /catalog\.ytQualityItagChain\(audioQuality\)/);
+  assert.match(app, /catalog\.ytAudioUrls\(id, itag\)/);
+  assert.match(app, /storage\.saveQuality\(localStorage, audioQuality\)/);
+  assert.match(app, /storage\.readQuality\(localStorage\)/);
+  assert.match(app, /qualitySelect\.addEventListener\('change', applyQualityChange\)/);
+  assert.match(state, /julia-wolf-quality/);
+  assert.match(state, /function readQuality\(storage\)/);
+  assert.match(state, /function saveQuality\(storage, quality\)/);
+  assert.match(styles, /\.quality-select\s*\{/);
 });

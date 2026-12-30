@@ -60,8 +60,23 @@
   function readCatalog(storage) { return readArray(storage, CATALOG_KEY); }
   function saveCatalog(storage, catalog) { writeArray(storage, CATALOG_KEY, catalog); }
 
+  const QUALITY_KEY = 'julia-wolf-quality';
+  const QUALITIES = ['high', 'standard', 'low'];
+  function readQuality(storage) {
+    try {
+      const value = storage.getItem(QUALITY_KEY);
+      return QUALITIES.includes(value) ? value : '';
+    } catch {
+      return '';
+    }
+  }
+  function saveQuality(storage, quality) {
+    if (!QUALITIES.includes(quality)) return;
+    try { storage.setItem(QUALITY_KEY, quality); } catch {}
+  }
+
   return {
     readFavorites, toggleFavorite, readTrackFavorites, toggleTrackFavorite, readPlayer, savePlayer,
-    readCatalog, saveCatalog,
+    readCatalog, saveCatalog, readQuality, saveQuality,
   };
 });

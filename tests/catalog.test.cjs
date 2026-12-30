@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, soundcloudTrackIdForTitle, soundcloudWidgetUrl, youtubeTrackIdForTitle, youtubeAudioUrls, fullPlaybackSource, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
+const { normalizeReleases, spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle, youtubeEmbedUrl, youtubeVideoIdForTitle, ytQualityKey, ytQualityItagChain, yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle, soundcloudTrackIdForTitle, soundcloudWidgetUrl, youtubeTrackIdForTitle, youtubeAudioUrls, fullPlaybackSource, displayTitle, releaseKind, formatReleaseCount } = require('../catalog.js');
 
 test('keeps Julia Wolf releases and sorts newest first', () => {
   const releases = normalizeReleases([
@@ -285,4 +285,20 @@ test('maps full-length audio for every catalog title and builds proxy stream URL
   assert.ok(urls.length >= 1);
   assert.equal(urls[0], 'https://yt.chocolatemoo53.com/latest_version?id=S6XpZqs6WY4&itag=140&local=true');
   assert.deepEqual(youtubeAudioUrls('bad'), []);
+});
+
+test('builds quality tiers with compatible itag fallbacks', () => {
+  assert.deepEqual(ytQualityItagChain('high'), ['251', '140']);
+  assert.deepEqual(ytQualityItagChain('standard'), ['140', '139']);
+  assert.deepEqual(ytQualityItagChain('low'), ['139', '140']);
+  assert.equal(ytQualityKey('low'), 'low');
+  assert.equal(ytQualityKey('bogus'), 'high');
+  assert.equal(ytQualityKey(''), 'high');
+
+  const high = youtubeAudioUrls('S6XpZqs6WY4', '251');
+  assert.equal(high[0], 'https://yt.chocolatemoo53.com/latest_version?id=S6XpZqs6WY4&itag=251&local=true');
+  const low = youtubeAudioUrls('S6XpZqs6WY4', '139');
+  assert.equal(low[0], 'https://yt.chocolatemoo53.com/latest_version?id=S6XpZqs6WY4&itag=139&local=true');
+  assert.equal(youtubeAudioUrls('S6XpZqs6WY4', '999')[0].includes('itag=140'), true);
+  assert.equal(youtubeAudioUrls('S6XpZqs6WY4', '140;alert(1)')[0].includes('itag=140'), true);
 });

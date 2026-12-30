@@ -45,6 +45,7 @@
   const currentTimeEl = document.getElementById('current-time');
   const totalTimeEl = document.getElementById('total-time');
   const volumeRange = document.getElementById('volume-range');
+  const qualitySelect = document.getElementById('quality-select');
   const queueButton = document.getElementById('queue-button');
   const trackFavButton = document.getElementById('favorite-track-button');
   const shuffleButton = document.getElementById('shuffle-button');
@@ -77,6 +78,7 @@
   let renderedReleases = [];
   let favorites = [];
   let trackFavorites = [];
+  let audioQuality = 'high';
   let playbackMode = 'release';
   let sortMode = 'new';
   let repeatMode = 'off';
@@ -172,7 +174,13 @@
   }
   function ytUrls(track) {
     const id = ytTrackId(track);
-    return id && catalog && typeof catalog.ytAudioUrls === 'function' ? catalog.ytAudioUrls(id) : [];
+    if (!id || !catalog || typeof catalog.ytAudioUrls !== 'function') return [];
+    const chain = typeof catalog.ytQualityItagChain === 'function' ? catalog.ytQualityItagChain(audioQuality) : ['140'];
+    const urls = [];
+    chain.forEach((itag) => {
+      catalog.ytAudioUrls(id, itag).forEach((url) => { if (!urls.includes(url)) urls.push(url); });
+    });
+    return urls;
   }
   function hasFull(track) {
     return hasSoundcloud(track) || hasYt(track) || hasYandex(track);
@@ -1149,6 +1157,37 @@
     announce(player.error);
   }
 
+  function applyQualityChange() {
+    if (!qualitySelect) return;
+    const next = catalog && typeof catalog.ytQualityKey === 'function' ? catalog.ytQualityKey(qualitySelect.value) : 'high';
+    audioQuality = next;
+    if (storage && typeof storage.saveQuality === 'function') storage.saveQuality(localStorage, audioQuality);
+    const option = qualitySelect.options[qualitySelect.selectedIndex];
+    const label = option ? option.textContent : '';
+    const track = currentTrack();
+    const streamActive = Boolean(track && player.release && !hasSoundcloud(track) && hasYt(track) && loadedKey === trackKey());
+    if (!streamActive) {
+      announce(`Качество: ${label}`);
+      return;
+    }
+    const wasPlaying = player.playing || (!audio.paused && !audio.ended);
+    const position = Number.isFinite(audio.currentTime) && audio.currentTime > 0 ? audio.currentTime : player.currentTime || 0;
+    loadTrack();
+    if (position > 0) {
+      player.currentTime = position;
+      pendingSeek = position;
+    }
+    if (wasPlaying) {
+      player.playing = true;
+      player.loading = true;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+    }
+    syncDock();
+    updateProgress();
+    announce(`Качество: ${label}`);
+  }
+
   function playAudio() {
     const track = currentTrack();
     if (!isPlayable(track)) return;
@@ -2026,6 +2065,7 @@
   seekRange.addEventListener('input', () => {
     seekTo(Number(seekRange.value));
   });
+  if (qualitySelect) qualitySelect.addEventListener('change', applyQualityChange);
   volumeRange.addEventListener('input', () => {
     const value = Math.min(1, Math.max(0, Number(volumeRange.value) || 0));
     audio.volume = value;
@@ -2279,6 +2319,9 @@
   function init() {
     favorites = readFavorites();
     trackFavorites = readTrackFavorites();
+    const savedQuality = storage && typeof storage.readQuality === 'function' ? storage.readQuality(localStorage) : '';
+    audioQuality = catalog && typeof catalog.ytQualityKey === 'function' ? catalog.ytQualityKey(savedQuality || 'high') : 'high';
+    if (qualitySelect) qualitySelect.value = audioQuality;
     const initialQuery = new URLSearchParams(window.location.search).get('q');
     if (initialQuery) { searchInput.value = initialQuery; showAll = true; }
     audio.volume = 0.8;

@@ -241,9 +241,23 @@
     'invidious.tiekoetter.com',
     'invidious.f5.si',
   ];
-  function youtubeAudioUrls(videoId) {
+  const YT_AUDIO_ITAGS = ['139', '140', '249', '250', '251'];
+  // Quality presets: primary itag first, then a compatible fallback itag.
+  const YT_QUALITIES = {
+    high: ['251', '140'],
+    standard: ['140', '139'],
+    low: ['139', '140'],
+  };
+  function ytQualityKey(value) {
+    return typeof value === 'string' && Object.prototype.hasOwnProperty.call(YT_QUALITIES, value) ? value : 'high';
+  }
+  function ytQualityItagChain(quality) {
+    return YT_QUALITIES[ytQualityKey(quality)].slice();
+  }
+  function youtubeAudioUrls(videoId, itag = '140') {
     if (!isYouTubeId(videoId)) return [];
-    return YOUTUBE_AUDIO_HOSTS.map((host) => `https://${host}/latest_version?id=${encodeURIComponent(videoId)}&itag=140&local=true`);
+    const tag = YT_AUDIO_ITAGS.includes(String(itag)) ? String(itag) : '140';
+    return YOUTUBE_AUDIO_HOSTS.map((host) => `https://${host}/latest_version?id=${encodeURIComponent(videoId)}&itag=${tag}&local=true`);
   }
   function spotifyAlbumIdForTitle(title) {
     return SPOTIFY_ALBUMS[normTitle(title)] || '';
@@ -400,6 +414,7 @@
     spotifyEmbedUrl, spotifyAlbumEmbedUrl, spotifyAlbumIdForTitle, spotifyTrackIdForTitle,
     youtubeEmbedUrl, youtubeVideoIdForTitle,
     youtubeTrackIdForTitle, youtubeAudioUrls, ytTrackIdForTitle: youtubeTrackIdForTitle, ytAudioUrls: youtubeAudioUrls,
+    ytQualityKey, ytQualityItagChain,
     yandexAlbumEmbedUrl, yandexTrackEmbedUrl, yandexEngineEmbedUrl, yandexAlbumIdForTitle, yandexTrackIdForTitle,
     soundcloudTrackIdForTitle, soundcloudWidgetUrl,
     fullPlaybackSource,
